@@ -1,0 +1,14 @@
+Project 3
+
+    The handout stands as written, but the following are waived
+    Reduction in scope
+        1. No pipeline diagram
+        1. One test on your core function is enough
+        1. Runnable artifact: a command-line script is enough, no demo app
+        2. Report: no more than 4 pages, instead of 3-4
+        2. One crop instead of three for the failure anlaysis
+        2. No speed measurement necessary
+        Track A: one tone map, global or local. The comparison between them is optional.
+        Track B: the dimensional measurement and its repeatability are optional.
+    Please try to minimize binaries in the github repos
+    Have a separate repo for project 3

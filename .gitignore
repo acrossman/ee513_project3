@@ -1,0 +1,11 @@
+# Course handout: not our work, kept locally only
+Project 3.pdf
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# Data and generated files (keep binaries out of the repo)
+data/
+outputs/
