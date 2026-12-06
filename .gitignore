@@ -10,5 +10,9 @@ __pycache__/
 data/
 outputs/
 
-# Exploration scripts and figures (local only)
-exploration/
+# Exploration: keep the scripts, not the figures or data they make
+exploration/*
+!exploration/*.py
+!exploration/methods_note/
+exploration/methods_note/*
+!exploration/methods_note/*.py
