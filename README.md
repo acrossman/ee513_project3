@@ -1,6 +1,6 @@
 # Self-supervised despeckling of Sentinel-1 radar over farmland
 
-EE 513 Project 3, Track C (scientific imaging without clean targets). Crow Crossman, Fall 2026.
+Crow Crossman, Fall 2026.
 
 ![Before and after: one radar pass, the DCT-threshold baseline, the Noise2Noise output and the 6-pass reference](figures/before_after.png)
 
