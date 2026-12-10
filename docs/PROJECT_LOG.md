@@ -137,6 +137,8 @@ Waived: pipeline diagram; tests beyond one on the core function; demo app (a CLI
 - **12-10, decision (Crow): the boxcar is dropped from the study entirely.** The comparison is now the tuned DCT threshold (classical baseline) against Noise2Noise, with the raw pass as the no-filter row. Removed from the code, the command-line tool, the reproduction, the README and the figures; the test now checks that the DCT threshold tightens the 1% threshold relative to raw. Numbers for the remaining methods are unchanged (all checks match). Exploration scripts written before this keep their boxcar panels.
 - **12-10, reference check:** against an all-season reference (all 30 other passes) instead of the 6 other winter passes, MAE changes by at most 0.05 dB (DCT 1.16 -> 1.16, Noise2Noise 1.13 -> 1.18, raw 1.47 -> 1.51); the two references differ by 0.79 dB on average (`exploration/reference_choice.py`). Detection does not use the reference.
 
+- **12-10, final fresh-clone test** after dropping the boxcar and restyling the figures: clone from GitHub, `uv sync`, `reproduce.py` (18 s): all 6 checks match; 1 test passes; repository 9.0 MB.
+
 ## Not yet done
 
 - Report; decisions-and-verification statement; resume line (Crow writes)
