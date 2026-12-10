@@ -42,7 +42,7 @@ def log_speckle_moments(L):
 
 def dct_threshold(img, k=2.7, L=7.8, n=8):
     """
-    DCT hard thresholding on ln(I) (Lecture 10, slide 25): BM3D without the block matching.
+    DCT hard thresholding on ln(I): the core step of BM3D, without its block matching.
     Every overlapping n x n patch is transformed with an orthonormal 2-D DCT; coefficients with
     |c| <= k * sigma are set to 0 (the patch mean, (0,0), is always kept); patches are inverted
     and each pixel's estimates averaged with weight 1 / (coefficients kept).

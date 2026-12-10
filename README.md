@@ -31,7 +31,7 @@ so the best it can do is predict what the two passes share: the reflectivity R.
   minimised when R̂ equals the *mean* of the target, so the output is unbiased in linear power.
   Pixels that really changed between the two passes (rain, ploughing) are left out of the loss.
   30 minutes on a laptop CPU. Full training data and settings: [Noise2Noise training details](#noise2noise-training-details).
-* **Classical baseline: DCT hard thresholding** (EE 513 Lecture 10, slide 25), on log-intensity,
+* **Classical baseline: DCT hard thresholding**, on log-intensity,
   where speckle is additive with a known spread (σ = 0.37 for L = 7.8 looks). Every overlapping
   8×8 patch is transformed with a 2-D DCT, coefficients below k·σ are zeroed, and the overlapping
   estimates are averaged; the log bias is removed at the end. The threshold k is tuned on a
@@ -157,10 +157,25 @@ is almost pure speckle; the busiest pair of the year is field-scale change every
   and take the middle 95% of the resulting means.
 * **DCT hard thresholding.** Write each 8×8 patch as 64 cosine patterns (the DCT), set every
   coefficient smaller than k·σ to zero, and invert. Speckle spreads thinly over all 64 patterns;
-  real structure concentrates in a few (EE 513 Lecture 10, slides 23-25).
+  real structure concentrates in a few. It is the core step of BM3D (Dabov et al., 2007), without
+  BM3D's grouping of similar patches.
+* **Speckle strength (σ) and the DCT threshold.** In the log domain, speckle has a known spread,
+  σ = √ψ′(L) = 0.37 nepers for L = 7.8. The DCT baseline zeroes coefficients smaller than k·σ (the
+  patch mean is always kept), and averages overlapping patches with weight 1 / (coefficients kept).
+  k = 2.7 was chosen on the validation box from {1, 1.5, 2, 2.7, 3.5} (`results/dct_tuning.csv`).
+* **Log bias correction.** The average of log-speckle is not zero but ψ(L) − ln L (−0.065 nepers,
+  −0.28 dB for L = 7.8), so a filter that averages in the log domain comes out too dark unless that
+  amount is added back.
+* **U-Net.** A neural network that shrinks the image to see wider context, then expands it back,
+  with shortcuts that carry fine detail across. Ours has 2 levels and 116,753 parameters.
+* **Gamma negative log-likelihood loss.** The training loss ln R̂ + t / R̂, where R̂ is the output and t
+  the target pass. Its minimum is at R̂ = the mean of the target, so the output is unbiased in
+  linear power (a plain squared error on log values would come out too dark).
+* **ONNX / onnxruntime.** A standard file format for trained networks, and a small library that runs
+  it without the training framework (PyTorch).
 * **Noise2Noise.** Train a network to turn one noisy pass into *another* noisy pass of the same
   ground. It can't predict the second pass's speckle, so the best it can learn is the ground
-  itself (Lehtinen et al., 2018; EE 513 Lecture 12, slide 31).
+  itself (Lehtinen et al., 2018).
 * **Fabrication.** Detail in the output that isn't on the ground: invented (fake points, streaks)
   or erased (real points removed). Checked with known structures injected into real passes.
 
@@ -263,6 +278,15 @@ results/, figures/    the committed run behind every number above
 docs/                 proposal source, project log, references, data licence
 exploration/          scripts behind the exploratory figures (noise, references, filters)
 ```
+
+## References
+
+* Lehtinen, J. et al. (2018). Noise2Noise: Learning image restoration without clean data. *Proc. ICML*,
+  PMLR 80, 2965-2974.
+* Dabov, K., Foi, A., Katkovnik, V. & Egiazarian, K. (2007). Image denoising by sparse 3-D
+  transform-domain collaborative filtering. *IEEE Trans. Image Processing* 16(8), 2080-2095.
+  doi:10.1109/TIP.2007.901238
+* OPERA L2 RTC-S1 v1 (NASA/JPL), distributed by the ASF DAAC. doi:10.5067/SNWG/OPERA_L2_RTC-S1_V1
 
 ## Data and licence
 
