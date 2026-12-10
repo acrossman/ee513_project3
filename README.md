@@ -55,10 +55,10 @@ Test area: farmland west of Salem (`current`), 7 winter passes, 21 date pairs. M
 | method | 2 dB change detected (%) | 3 dB change detected (%) | threshold (dB) | error vs reference, MAE (dB) | output darker by (dB) |
 |---|---|---|---|---|---|
 | raw (no filter) | 3.3 [2.8, 3.7] | 7.7 [6.9, 8.4] | 6.19 | 1.47 [1.35, 1.62] | 0.00 |
-| DCT threshold 2.7σ | **10.5** [8.1, 13.0] | **32.6** [29.9, 35.4] | **3.24** | 1.16 [1.07, 1.26] | 0.33 [0.32, 0.35] |
+| DCT threshold 2.7σ | **10.5** [8.1, 13.0] | **32.6** [29.9, 35.4] | **3.24** | 1.16 [1.07, 1.26] | 0.33 [0.32, 0.33] |
 | Noise2Noise | 6.0 [4.9, 7.1] | 18.5 [16.7, 20.4] | 3.56 | **1.13** [1.05, 1.21] | -0.03 [-0.06, 0.00] |
 
-Full table: `results/results.md`. 1 dB changes are out of reach for every method (at most 2.8%).
+Full table: `results/results.md`. 1 dB changes are out of reach for every method (at most 2.1%).
 
 **What this says:**
 
@@ -70,9 +70,14 @@ Full table: `results/results.md`. 1 dB changes are out of reach for every method
   varies from pass to pass and its 1% false-alarm threshold sits at 3.6 dB against 3.2 dB. A filter
   that smooths texture away along with the speckle needs a lower threshold, which is exactly what
   per-pixel change detection on uniform patches rewards. The ranking holds at every false-alarm
-  rate (ROC curves: `exploration/roc_standard_and_objects.py`).
+  rate (ROC curves below).
 * **The lesson:** recovering the reflectivity and detecting change are different objectives. The
   "better-looking" despeckler is the worse change detector.
+
+![ROC curves for no filter, the DCT threshold and Noise2Noise, with the 1% operating point](figures/roc.png)
+
+*ROC curves on the test box (`exploration/roc_standard_and_objects.py`). The dashed line is the 1%
+operating point; the dots are each method's elbow, where a false alarm and a miss cost the same.*
 
 ### Failure crop: the changes Noise2Noise misses
 
