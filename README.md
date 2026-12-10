@@ -78,8 +78,8 @@ Full table: `results/results.md`. 1 dB changes are out of reach for every method
 
 *ROC curves on the test box, strict end (`exploration/roc_standard_and_objects.py`): flagged pixels per
 km² of changed ground against per km² of unchanged ground. The dashed line is the 1% operating point,
-11 false-alarm pixels per km². At that line the DCT flags about 33 changed pixels per false alarm on
-3 dB changes, Noise2Noise about 19.*
+11 false-alarm pixels per km². At that line the DCT flags about 33 times as many pixels per km² of
+ground with a 3 dB change as per km² of unchanged ground; Noise2Noise about 19 times.*
 
 ![Full ROC curves, rates per pixel](figures/roc_full.png)
 
