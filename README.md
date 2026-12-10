@@ -222,7 +222,7 @@ variance over the 7 winter passes of the log of their 5×5 local mean, $v(x)$, i
 $\chi^2_{T-1}$ 99% point relative to the box median,
 
 $$
-v(x) \le \frac{\chi^2_{T-1}(0.99)}{\chi^2_{T-1}(0.5)}\,\operatorname{median}_x v ,
+v(x) \le \frac{\chi^2_{T-1}(0.99)}{\chi^2_{T-1}(0.5)}\,\mathrm{median}_x\, v ,
 $$
 
 with the unstable set grown by 2 px. This keeps real winter change (about 1-1.5% of pixels) from
