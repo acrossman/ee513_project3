@@ -1,0 +1,334 @@
+% references.bib -- EE 513 Project 3 (s1_despeckle)
+% Every source used in the code, figures, proposal or report goes here AS IT IS USED.
+% DOIs were resolved and the BibTeX fetched from doi.org (publisher metadata), 2026-11-19;
+% entries without a DOI were checked against the publisher/repository page.
+% Keys: FirstauthorYYYYkeyword. The 'note' lines say where each source is used.
+
+% ======================================================================
+% DATA: radar, weather, crop map
+% ======================================================================
+@misc{OPERA2023rtcs1,
+  doi = {10.5067/SNWG/OPERA_L2_RTC-S1_V1},
+  url = {https://www.earthdata.nasa.gov/data/catalog/asf-opera-l2-rtc-s1-v1-1},
+  author = {{NASA/JPL/OPERA}},
+  title = {{OPERA} Radiometric Terrain Corrected {SAR} Backscatter from {Sentinel-1} validated product (Version 1)},
+  publisher = {NASA Alaska Satellite Facility Distributed Active Archive Center},
+  year = {2023},
+  annote = {Radar data: burst T013-026582-IW2, VV, all 2025 acquisitions; downloaded 2026-11-19 via earthaccess. Attribution required: 'Contains modified Copernicus Sentinel data 2025' (docs/ASF\_TERMS\_OF\_SERVICE.md).}
+}
+
+@article{Torres2012sentinel1,
+  title = {{GMES} {Sentinel-1} mission},
+  volume = {120},
+  ISSN = {0034-4257},
+  url = {http://dx.doi.org/10.1016/j.rse.2011.05.028},
+  DOI = {10.1016/j.rse.2011.05.028},
+  journal = {Remote Sensing of Environment},
+  publisher = {Elsevier BV},
+  author = {Torres, Ramon and Snoeij, Paul and Geudtner, Dirk and Bibby, David and Davidson, Malcolm and Attema, Evert and Potin, Pierre and Rommen, BjÖrn and Floury, Nicolas and Brown, Mike and Traver, Ignacio Navas and Deghaye, Patrick and Duesmann, Berthyl and Rosich, Betlem and Miranda, Nuno and Bruno, Claudio and L’Abbate, Michelangelo and Croci, Renato and Pietropaolo, Andrea and Huchler, Markus and Rostan, Friedhelm},
+  year = {2012},
+  month = May,
+  pages = {9–24},
+  annote = {Sentinel-1 mission description (C-band SAR, IW mode, 12-day repeat per satellite).}
+}
+
+@article{Menne2012ghcnd,
+  title = {An Overview of the Global Historical Climatology Network-Daily Database},
+  volume = {29},
+  ISSN = {1520-0426},
+  url = {http://dx.doi.org/10.1175/JTECH-D-11-00103.1},
+  DOI = {10.1175/jtech-d-11-00103.1},
+  number = {7},
+  journal = {Journal of Atmospheric and Oceanic Technology},
+  publisher = {American Meteorological Society},
+  author = {Menne, Matthew J. and Durre, Imke and Vose, Russell S. and Gleason, Byron E. and Houston, Tamara G.},
+  year = {2012},
+  month = July,
+  pages = {897–910},
+  annote = {GHCN-Daily methods paper; stations USW00024232, US1ORMN0060, US1ORPK0042 (data/weather/stations.json).}
+}
+
+@misc{Menne2012ghcndv3,
+  doi = {10.7289/V5D21VHZ},
+  url = {https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00861/html},
+  author = {Menne, Matthew J. and Durre, Imke and Korzeniewski, Bryant and McNeill, Shelley and Thomas, Kristy and Yin, Xungang and Anthony, Steven and Ray, Ron and Vose, Russell S. and Gleason, Byron E. and Houston, Tamara G.},
+  title = {Global Historical Climatology Network - Daily ({GHCN-Daily}), Version 3},
+  publisher = {NOAA National Centers for Environmental Information},
+  year = {2012},
+  annote = {GHCN-Daily dataset citation; daily PRCP/TMAX/TMIN for 2025, accessed 2026-11-19 via NCEI Access Data Service.}
+}
+
+@article{Cifelli2005cocorahs,
+  title = {The Community Collaborative Rain, Hail, and Snow Network: Informal Education for Scientists and Citizens},
+  volume = {86},
+  ISSN = {1520-0477},
+  url = {http://dx.doi.org/10.1175/BAMS-86-8-1069},
+  DOI = {10.1175/bams-86-8-1069},
+  number = {8},
+  journal = {Bulletin of the American Meteorological Society},
+  publisher = {American Meteorological Society},
+  author = {Cifelli, Robert and Doesken, Nolan and Kennedy, Patrick and Carey, Lawrence D. and Rutledge, Steven A. and Gimmestad, Chad and Depue, Tracy},
+  year = {2005},
+  month = Aug,
+  pages = {1069–1078},
+  annote = {CoCoRaHS volunteer gauges (US1OR...), read ~07:00 local; used for rain in the 24 h before each pass.}
+}
+
+@article{Boryan2011cdl,
+  title = {Monitoring {US} agriculture: the {US} Department of Agriculture, National Agricultural Statistics Service, Cropland Data Layer Program},
+  volume = {26},
+  ISSN = {1752-0762},
+  url = {http://dx.doi.org/10.1080/10106049.2011.562309},
+  DOI = {10.1080/10106049.2011.562309},
+  number = {5},
+  journal = {Geocarto International},
+  publisher = {Informa UK Limited},
+  author = {Boryan, Claire and Yang, Zhengwei and Mueller, Rick and Craig, Mike},
+  year = {2011},
+  month = Aug,
+  pages = {341–358},
+  annote = {Cropland Data Layer program description.}
+}
+
+@inproceedings{Li2024cdl10m,
+  title = {Cloud-Powered Agricultural Mapping: A Revolution Toward 10m Resolution Cropland Data Layers},
+  url = {http://dx.doi.org/10.1109/IGARSS53475.2024.10641079},
+  DOI = {10.1109/igarss53475.2024.10641079},
+  booktitle = {IGARSS 2024 - 2024 IEEE International Geoscience and Remote Sensing Symposium},
+  publisher = {IEEE},
+  author = {Li, Zhe and Mueller, Rick and Yang, Zhengwei and Johnson, David and Willis, Patrick},
+  year = {2024},
+  month = July,
+  pages = {4081–4084},
+  annote = {Cited by NASS as the methods reference for the 2025 CDL (10 m production, 30 m release).}
+}
+
+@misc{USDA2026cdl2025,
+  author = {{USDA National Agricultural Statistics Service}},
+  title = {2025 Cropland Data Layer},
+  year = {2026},
+  month = feb,
+  publisher = {USDA NASS},
+  url = {https://www.nass.usda.gov/Research_and_Science/Cropland/Release/index.php},
+  urldate = {2026-11-19},
+  annote = {30 m national release (2025\_30m\_cdls.zip, published 2026-02-27); window read remotely and resampled (nearest) to the radar grid. Grapes (code 69) national accuracy: producer's 70.6\%, user's 78.3\% (FGDC metadata in the zip). Used to locate vineyard pixels.}
+}
+
+@misc{earthaccess2026,
+  author = {{earthaccess contributors}},
+  title = {{earthaccess}: a {Python} library to search, download or stream {NASA} Earth science data},
+  year = {2026},
+  howpublished = {Software, version 0.19.0},
+  url = {https://github.com/nsidc/earthaccess},
+  urldate = {2026-11-19},
+  annote = {Used for searching and downloading OPERA RTC-S1 granules (src/fetch\_s1\_rtc.py).}
+}
+
+@misc{OpenStreetMap2026,
+  author = {{OpenStreetMap contributors}},
+  title = {{OpenStreetMap} ({Nominatim} geocoding)},
+  year = {2026},
+  url = {https://www.openstreetmap.org},
+  urldate = {2026-11-19},
+  annote = {Used only to locate candidate research vineyards (SOREC, WSU IAREC). Data {\copyright} OpenStreetMap contributors, ODbL; attribute if any OSM-derived location appears in a figure.}
+}
+
+% ======================================================================
+% SPECKLE, SAR FILTERS AND CHANGE DETECTION
+% ======================================================================
+@article{Goodman1976speckle,
+  title = {Some fundamental properties of speckle},
+  volume = {66},
+  ISSN = {0030-3941},
+  url = {http://dx.doi.org/10.1364/JOSA.66.001145},
+  DOI = {10.1364/josa.66.001145},
+  number = {11},
+  journal = {Journal of the Optical Society of America},
+  publisher = {Optica Publishing Group},
+  author = {Goodman, J. W.},
+  year = {1976},
+  month = Nov,
+  pages = {1145},
+  annote = {Fully developed speckle statistics (exponential/Gamma intensity).}
+}
+
+@article{Argenti2013tutorial,
+  title = {A Tutorial on Speckle Reduction in Synthetic Aperture Radar Images},
+  volume = {1},
+  ISSN = {2168-6831},
+  url = {http://dx.doi.org/10.1109/MGRS.2013.2277512},
+  DOI = {10.1109/mgrs.2013.2277512},
+  number = {3},
+  journal = {IEEE Geoscience and Remote Sensing Magazine},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  author = {Argenti, Fabrizio and Lapini, Alessandro and Bianchi, Tiziano and Alparone, Luciano},
+  year = {2013},
+  month = Sept,
+  pages = {6–35},
+  annote = {SAR speckle reduction tutorial: multiplicative model, ENL, filter families, evaluation.}
+}
+
+@article{Lee1980local,
+  title = {Digital Image Enhancement and Noise Filtering by Use of Local Statistics},
+  volume = {PAMI-2},
+  ISSN = {0162-8828},
+  url = {http://dx.doi.org/10.1109/TPAMI.1980.4766994},
+  DOI = {10.1109/tpami.1980.4766994},
+  number = {2},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  author = {Lee, Jong-Sen},
+  year = {1980},
+  month = Mar,
+  pages = {165–168},
+  annote = {Lee filter (baseline).}
+}
+
+@article{Lee1981refined,
+  title = {Refined filtering of image noise using local statistics},
+  volume = {15},
+  ISSN = {0146-664X},
+  url = {http://dx.doi.org/10.1016/S0146-664X(81)80018-4},
+  DOI = {10.1016/s0146-664x(81)80018-4},
+  number = {4},
+  journal = {Computer Graphics and Image Processing},
+  publisher = {Elsevier BV},
+  author = {Lee, Jong-Sen},
+  year = {1981},
+  month = Apr,
+  pages = {380–389},
+  annote = {Refined Lee filter (baseline).}
+}
+
+@article{Rignot1993change,
+  title = {Change detection techniques for {ERS-1} {SAR} data},
+  volume = {31},
+  ISSN = {0196-2892},
+  url = {http://dx.doi.org/10.1109/36.239913},
+  DOI = {10.1109/36.239913},
+  number = {4},
+  journal = {IEEE Transactions on Geoscience and Remote Sensing},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  author = {Rignot, E.J.M. and van Zyl, J.J.},
+  year = {1993},
+  month = July,
+  pages = {896–906},
+  annote = {Ratio-based SAR change detection (our F-distribution change test).}
+}
+
+@article{Dalsasso2021sar2sar,
+  title = {{SAR2SAR}: A Semi-Supervised Despeckling Algorithm for {SAR} Images},
+  volume = {14},
+  ISSN = {2151-1535},
+  url = {http://dx.doi.org/10.1109/JSTARS.2021.3071864},
+  DOI = {10.1109/jstars.2021.3071864},
+  journal = {IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  author = {Dalsasso, Emanuele and Denis, Loic and Tupin, Florence},
+  year = {2021},
+  pages = {4321–4329},
+  annote = {Self-supervised SAR despeckling using multi-temporal pairs with change compensation; closest prior work to our Noise2Noise setup.}
+}
+
+% ======================================================================
+% DENOISING METHODS
+% ======================================================================
+@article{Dabov2007bm3d,
+  title = {Image Denoising by Sparse {3-D} Transform-Domain Collaborative Filtering},
+  volume = {16},
+  ISSN = {1941-0042},
+  url = {http://dx.doi.org/10.1109/TIP.2007.901238},
+  DOI = {10.1109/tip.2007.901238},
+  number = {8},
+  journal = {IEEE Transactions on Image Processing},
+  publisher = {Institute of Electrical and Electronics Engineers (IEEE)},
+  author = {Dabov, Kostadin and Foi, Alessandro and Katkovnik, Vladimir and Egiazarian, Karen},
+  year = {2007},
+  month = Aug,
+  pages = {2080–2095},
+  annote = {BM3D (baseline, applied to log-intensity).}
+}
+
+@inproceedings{Krull2019noise2void,
+  title = {{Noise2Void} - Learning Denoising From Single Noisy Images},
+  url = {http://dx.doi.org/10.1109/CVPR.2019.00223},
+  DOI = {10.1109/cvpr.2019.00223},
+  booktitle = {2019 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  publisher = {IEEE},
+  author = {Krull, Alexander and Buchholz, Tim-Oliver and Jug, Florian},
+  year = {2019},
+  month = June,
+  pages = {2124–2132},
+  annote = {Noise2Void; its pixel-independence assumption fails here (measured lag-1 correlation 0.13-0.47).}
+}
+
+@inbook{Ronneberger2015unet,
+  title = {{U-Net}: Convolutional Networks for Biomedical Image Segmentation},
+  ISBN = {9783319245744},
+  ISSN = {1611-3349},
+  url = {http://dx.doi.org/10.1007/978-3-319-24574-4_28},
+  DOI = {10.1007/978-3-319-24574-4_28},
+  booktitle = {Medical Image Computing and Computer-Assisted Intervention – MICCAI 2015},
+  publisher = {Springer International Publishing},
+  author = {Ronneberger, Olaf and Fischer, Philipp and Brox, Thomas},
+  year = {2015},
+  pages = {234–241},
+  annote = {U-Net architecture for the denoiser.}
+}
+
+@inproceedings{Lehtinen2018noise2noise,
+  author = {Lehtinen, Jaakko and Munkberg, Jacob and Hasselgren, Jon and Laine, Samuli and Karras, Tero and Aittala, Miika and Aila, Timo},
+  title = {{Noise2Noise}: Learning Image Restoration without Clean Data},
+  booktitle = {Proceedings of the 35th International Conference on Machine Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {80},
+  pages = {2965--2974},
+  year = {2018},
+  url = {https://proceedings.mlr.press/v80/lehtinen18a.html},
+  annote = {Main method: training on pairs of independent noisy acquisitions (stable date pairs).}
+}
+
+% ======================================================================
+% VINEYARD SITES / CONTEXT
+% ======================================================================
+@article{Kustas2018grapex,
+  title = {The Grape Remote Sensing Atmospheric Profile and Evapotranspiration Experiment},
+  volume = {99},
+  ISSN = {1520-0477},
+  url = {http://dx.doi.org/10.1175/BAMS-D-16-0244.1},
+  DOI = {10.1175/bams-d-16-0244.1},
+  number = {9},
+  journal = {Bulletin of the American Meteorological Society},
+  publisher = {American Meteorological Society},
+  author = {Kustas, William P. and Anderson, Martha C. and Alfieri, Joseph G. and Knipper, Kyle and Torres-Rua, Alfonso and Parry, Christopher K. and Nieto, Hector and Agam, Nurit and White, William A. and Gao, Feng and McKee, Lynn and Prueger, John H. and Hipps, Lawrence E. and Los, Sebastian and Alsina, Maria Mar and Sanchez, Luis and Sams, Brent and Dokoozlian, Nick and McKee, Mac and Jones, Scott and Yang, Yun and Wilson, Tiffany G. and Lei, Fangni and McElrone, Andrew and Heitman, Josh L. and Howard, Adam M. and Post, Kirk and Melton, Forrest and Hain, Christopher},
+  year = {2018},
+  month = Sept,
+  pages = {1791–1812},
+  annote = {GRAPEX vineyard remote-sensing experiment (candidate vineyard site, Lodi CA).}
+}
+
+@article{Saxena2023coldhardiness,
+  title = {Grape Cold Hardiness Prediction via Multi-Task Learning},
+  volume = {37},
+  ISSN = {2159-5399},
+  url = {http://dx.doi.org/10.1609/aaai.v37i13.26865},
+  DOI = {10.1609/aaai.v37i13.26865},
+  number = {13},
+  journal = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  publisher = {Association for the Advancement of Artificial Intelligence (AAAI)},
+  author = {Saxena, Aseem and Pesantez-Cabrera, Paola and Ballapragada, Rohan and Lam, Kin-Ho and Keller, Markus and Fern, Alan},
+  year = {2023},
+  month = June,
+  pages = {15717–15723},
+  annote = {WSU Prosser long-term grape phenology/cold-hardiness data (candidate vineyard site).}
+}
+
+@misc{Saxena2023budbreak,
+  author = {Saxena, Aseem and Pesantez-Cabrera, Paola and Ballapragada, Rohan and Keller, Markus and Fern, Alan},
+  title = {Multi-Task Learning for Budbreak Prediction},
+  year = {2023},
+  eprint = {2301.01815},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2301.01815},
+  annote = {Preprint. Phenology of ~31 cultivars at WSU IAREC, Prosser, 1988--2022 (candidate site; thesis dataset).}
+}

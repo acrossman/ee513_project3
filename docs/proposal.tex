@@ -1,0 +1,75 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep, leftmargin=1.2em}
+\setlength{\parskip}{9pt}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+\emergencystretch=1em
+
+\begin{document}
+
+{\large\textbf{EE 513 Project 3 Proposal: Self-supervised despeckling of Sentinel-1 radar over farmland}}\\
+Crow Crossman \hfill November 2026
+
+\textbf{Track choice and background.} This past summer I worked with various satellite data including
+SAR (Synthetic Aperture Radar) based imagery for near-surface soil moisture detection. I have decided
+to continue with some of this data through Track C. Speckle exists in every SAR image and as a result there
+is no clean reference. I plan to implement Noise2Noise as a despeckler, trained on pairs of repeat passes over the same ground.
+
+\textbf{Data.} OPERA L2 RTC-S1 v1 (NASA/JPL, terrain-corrected, 30\,m,
+no speckle filter applied), downloaded from ASF DAAC with \texttt{earthaccess}
+(\url{https://doi.org/10.5067/SNWG/OPERA_L2_RTC-S1_V1}). One Sentinel-1
+burst (T013-026582-IW2, track 13, VV), \textbf{all 31 acquisitions of 2025}, every 12 days, about
+2 million valid pixels per date. Currently a 6.7$\times$6.4\,km box west of Salem
+(USDA CDL 2025: 40\% pasture, 16\% grass seed, 19\% developed) is held out as the \textbf{test area};
+training uses the rest of the burst. I may add other test areas with different land use;
+pulling more tiles from the same burst is quick.
+
+\textbf{Baseline.} My baseline will be a BM3D filter tuned on separate validation data.
+BM3D and Noise2Noise are both measured against a multi-date reference: for each test date in the 7-date stable winter run
+(Oct 20--Dec 31), the average of the \emph{other six} dates, so a test image is never in its own reference.
+Speckle strength is measured by the equivalent number of looks, ENL $=\mu^2/\sigma^2$ (squared mean over
+variance of intensity in a uniform area; higher means less speckle, and averaging $N$ independent images
+multiplies it by $N$). Residual speckle in that reference is ENL $\approx$47, about $\pm$0.6\,dB.
+
+\textbf{Metrics and operating point.}
+\begin{itemize}
+  \item Error against the multi-date reference: mean absolute log-error in dB, with
+        confidence intervals over dates and blocks.
+  \item SAR-specific checks: ENL on uniform fields (how much speckle is removed); the ratio image
+        (noisy/denoised) should look like pure speckle, with mean 1 and nothing real removed.
+  \item SAR is useful for detecting changes in near-surface soil moisture, but speckle limits how small a
+        change can be seen. \textbf{Operating point: pixel-wise change detection at a fixed 1\% false-alarm
+        rate}, with the threshold set on stable date pairs. I report the detection rate for known 1, 2 and
+        3\,dB changes injected into field-sized patches, for raw, BM3D and Noise2Noise images. Real
+        rain-on-dry-soil dates (Jun 22, Sep 14) are shown as qualitative examples.
+\end{itemize}
+
+\textbf{Deployed artifact.} A command-line tool that despeckles a folder of GeoTIFFs and writes
+GeoTIFFs with the same georeferencing. The network is exported to ONNX and run with
+\texttt{onnxruntime} on my laptop CPU (Intel i5-1145G7, 8 threads, 16\,GB, no GPU). I report the
+mean $\pm$ std time per 512$\times$512 tile over repeated runs, after discarding the first. The
+repository ships a small committed sample crop with its attribution notice.
+
+\textbf{Fabrication check.} Despeckling can erase small or bright features or invent edges. I will inject synthetic objects (known point targets and thin lines) into test
+images, check the output at those locations against the injected values, and compare full-resolution
+crops against the multi-date reference.
+
+\textbf{Most likely to sink the project, and the fallback.} Data access is already solved. The main
+risk is that the despeckler gains little over tuned BM3D, because the product is already about
+8 looks (measured ENL $\approx$7.8, about $\pm$1.5\,dB per pixel), or that it buys its gain by erasing small features. Fallback: narrow the scope to
+Noise2Noise vs.\ BM3D on the winter test set, and report honestly where each wins, with the failure
+crops. A secondary risk is CPU training time; I will keep the network small (likely a small U-Net, but the
+architecture is not fixed) and train on 128$\times$128 crops, with the ORCA GPU cluster as a backup.
+
+\vfill
+{\footnotesize Data: Contains modified Copernicus Sentinel data 2025 (OPERA L2 RTC-S1, NASA/JPL,
+via ASF DAAC); used under the Sentinel-1 licence (record in \texttt{docs/ASF\_TERMS\_OF\_SERVICE.md}).}
+
+\end{document}

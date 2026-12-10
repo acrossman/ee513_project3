@@ -7,7 +7,7 @@ __pycache__/
 *.pyc
 
 # Data and generated files (keep binaries out of the repo)
-data/
+data
 outputs/
 
 # Exploration: keep the scripts, not the figures or data they make
@@ -16,3 +16,7 @@ exploration/*
 !exploration/methods_note/
 exploration/methods_note/*
 !exploration/methods_note/*.py
+
+# Outputs, tests cache, models
+.pytest_cache/
+models/*.pt
