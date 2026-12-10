@@ -46,8 +46,6 @@ Test box: 212 × 223 px (6.4 × 6.7 km) of farmland west of Salem, OR; the 7 win
 | DCT threshold | **1.7** [0.9, 2.6] | 14.0 [13.7, 14.3]: **erased** |
 | Noise2Noise | 8.3 [6.8, 10.0]: **invented points** | **70.7** [70.6, 70.7], kept sharp |
 
-**What the tables say**
-
 * **Both despecklers bring the image much closer to the reference** than doing nothing (MAE 1.16
   and 1.13 dB against 1.47 dB), and their intervals overlap almost completely: on closeness they are
   tied. Noise2Noise is unbiased; the DCT output is 0.33 dB too dark because it erases bright points.
