@@ -111,6 +111,19 @@ Two inputs where the answer is known (`src/fabrication.py`), all 7 passes, 116 p
 | equivalent number of looks, L | 7.8 (9-10.5 from a Gamma fit to a stable pair's residual) | averages of the stable 5- and 7-pass runs |
 | correlation between neighbours | 0.24 down columns, 0.10 along rows at 1 px; about 0.03 at 2 px | residual of two unchanged passes |
 
+**Why the winter passes are the test images** (`exploration/winter_stability.py`):
+
+![Change between consecutive passes over 2025, and the quietest winter pair beside the busiest pair](figures/winter_stability.png)
+
+For each pair of passes 12 days apart, the bar is the share of test-box pixels that changed by more
+than speckle alone explains (outside the 99% band of the F(2L, 2L) ratio, so 1% by chance). Rain on
+dry soil and the drying that follows make spring and September jump to 9-18%. The winter run
+(Oct 20 to Dec 31, blue) stays at 0.8-1.9% for every pair, 1.2% on average against 4.6% for the rest
+of the year: off-season fields, and soil already saturated so that even heavy winter rain changes
+little. It is not the only quiet stretch (late March and July-August are similar), but it is the
+longest run of quiet passes, which the leave-one-out reference needs. Right: the quietest winter pair
+is almost pure speckle; the busiest pair of the year is field-scale change everywhere.
+
 **Definitions**
 
 * **Speckle.** Noise made by the radar itself: each pixel's echo is the sum of many scatterers whose
