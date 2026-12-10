@@ -7,7 +7,7 @@ One-command reproduction on the committed sample (no download, no PyTorch, ~30 s
 The sample (sample/current) is the test box itself: 7 winter dates of farmland west of Salem.
 
 1. Despeckles the sample folder with the command-line tool (Noise2Noise, ONNX).
-2. Scores raw, boxcar and Noise2Noise: change detection at 1% false alarms, MAE against the
+2. Scores raw, boxcar, DCT threshold and Noise2Noise: change detection at 1% false alarms, MAE against the
    6-date reference, radiometric bias.                       -> outputs/results.md, results.json
 3. Fabrication check: flat field and point targets.         -> outputs/fabrication.png
 4. Failure crop: the changes Noise2Noise misses.            -> outputs/failure_missed_changes.png
@@ -25,10 +25,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 import fabrication  # noqa: E402
-from despeckle_cli import BOXCAR_WIN, OnnxDespeckler, despeckle_array  # noqa: E402
+from despeckle_cli import BOXCAR_WIN, DCT_K, OnnxDespeckler, despeckle_array  # noqa: E402
 from evaluate import NOTICE, WINTER, add_notice, db, evaluate, fmt, loo_reference, make_box  # noqa: E402
 from failure import missed_changes  # noqa: E402
-from filters import boxcar  # noqa: E402
+from filters import boxcar, dct_threshold  # noqa: E402
 
 SAMPLE = ROOT / "sample" / "current"
 OUT = ROOT / "outputs"
@@ -57,9 +57,10 @@ def before_after(box, methods, out, size=112, t=2):
     lo, hi = lo - 2, hi + 2
     panels = [(f"before: one pass ({box['dates'][t]})", img),
               (f"boxcar {BOXCAR_WIN}x{BOXCAR_WIN}", methods["boxcar"](img)),
+              (f"DCT threshold {DCT_K} sigma", methods["dct"](img)),
               ("after: Noise2Noise", methods["n2n"](img)),
               ("reference: mean of the other 6 passes", ref)]
-    fig, axs = plt.subplots(1, 4, figsize=(13, 3.9))
+    fig, axs = plt.subplots(1, 5, figsize=(16, 3.9))
     for ax, (title, im) in zip(axs, panels):
         ax.imshow(db(im[sl]), cmap="gray", vmin=lo, vmax=hi, interpolation="nearest")
         ax.set_title(title, fontsize=10)
@@ -83,9 +84,10 @@ def main():
     box = load_sample()
     onnx = OnnxDespeckler()
     methods = {"boxcar": lambda x: boxcar(x, BOXCAR_WIN),
+               "dct": lambda x: dct_threshold(x, DCT_K),
                "n2n": lambda x: despeckle_array(onnx.run, x)}
 
-    print("\n== 2. scoring raw, boxcar and Noise2Noise (7 dates, 21 date pairs)")
+    print("\n== 2. scoring raw, boxcar, DCT threshold and Noise2Noise (7 dates, 21 date pairs)")
     results = {}
     for name, m in {"raw": None, **methods}.items():
         results[name] = evaluate(box, m)
@@ -107,7 +109,7 @@ def main():
 
     before_after(box, methods, OUT / "before_after.png")
 
-    all_res = {"results": results, "fabrication": fab, "failure_pair": fail, "boxcar_win": BOXCAR_WIN}
+    all_res = {"results": results, "fabrication": fab, "failure_pair": fail, "boxcar_win": BOXCAR_WIN, "dct_k": DCT_K}
     (OUT / "results.json").write_text(json.dumps(all_res, indent=2, default=float))
     lines = [f"Test box `current` (farmland west of Salem, OR), 7 winter dates, 21 date pairs. {NOTICE}.", "",
              "Each cell: mean [95% bootstrap CI]. Detection: % of injected-change pixels flagged, at a threshold "
@@ -130,7 +132,7 @@ def main():
     committed = ROOT / "results" / "results.json"
     if committed.exists():
         old = json.loads(committed.read_text())["results"]
-        for name in results:
+        for name in [n for n in results if n in old]:
             for key, tol in (("det_3db", 0.005), ("mae_db", 0.002)):
                 a, b = results[name][key][0], old[name][key][0]
                 good = abs(a - b) <= tol
