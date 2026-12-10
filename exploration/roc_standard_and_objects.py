@@ -40,6 +40,9 @@ for (name, f), color in zip(methods.items(), colors):
     stable = ok & box["stable"]
     unchanged = np.concatenate([np.abs(db(filt[a][stable]) - db(filt[b][stable])) for a, b in pairs])
 
+    threshold_1pct = np.quantile(unchanged, 0.99)
+    blobs_1pct = 0
+    found_1pct = {2: 0, 3: 0}
     rng = np.random.default_rng(0)
     changed = {2: [], 3: []}
     false_blobs = np.zeros(len(blob_thresholds))
@@ -56,6 +59,10 @@ for (name, f), color in zip(methods.items(), colors):
         for g in (2, 3):
             fields_total[g] += len(ids[g])
         outside = stable & (patch_id < 0)
+        flagged = diff > threshold_1pct
+        blobs_1pct += ndimage.label(flagged & outside, structure=eight_connected)[1] / len(pairs)
+        for g in (2, 3):
+            found_1pct[g] += sum(flagged[patch_id == i].mean() >= 0.5 for i in ids[g])
         for k, t in enumerate(blob_thresholds):
             flagged = diff > t
             _, n_blobs = ndimage.label(flagged & outside, structure=eight_connected)
@@ -72,10 +79,16 @@ for (name, f), color in zip(methods.items(), colors):
         k = np.argmin(np.hypot(fpr, 100 - tpr))
         ax1.plot(fpr, tpr, color=color, label=name)
         ax1.plot(fpr[k], tpr[k], "o", color=color, ms=7)
+        tpr_1pct = 100 * np.mean(values > threshold_1pct)
+        ax1.plot(1, tpr_1pct, "*", color=color, ms=13, mec="black", mew=0.6)
         found = 100 * fields_found[g] / fields_total[g]
         peak = np.argmax(false_blobs)
         ax2.plot(np.maximum(false_blobs[peak:], 0.05), found[peak:], color=color, label=name)
         ax2.plot(false_blobs[peak], found[peak], "x", color=color)
+        found_at_1pct = 100 * found_1pct[g] / fields_total[g]
+        ax2.plot(blobs_1pct, found_at_1pct, "*", color=color, ms=13, mec="black", mew=0.6)
+        print(f"{name:22s} {g} dB  at 1% false positives (threshold {threshold_1pct:.2f} dB): {tpr_1pct:.1f}% of pixels, "
+              f"{blobs_1pct:.0f} false blobs per box, {found_at_1pct:.0f}% of fields found")
         print(f"{name:22s} {g} dB  elbow: {fpr[k]:.0f}% false positives, {tpr[k]:.0f}% detected")
         for target in (1, 10, 100):
             j = peak + np.argmin(np.abs(np.log(np.maximum(false_blobs[peak:], 1e-3)) - np.log(target)))
@@ -89,7 +102,8 @@ for ax1, g in zip(axes1, (3, 2)):
     ax1.set_aspect("equal")
     ax1.set_xlabel("false positive rate: unchanged pixels flagged (%)")
     ax1.set_ylabel(f"true positive rate: {g} dB changes detected (%)")
-    ax1.set_title(f"{g} dB changes: dot = elbow (closest to top left)")
+    ax1.axvline(1, color="black", ls="--", lw=0.8)
+    ax1.set_title(f"{g} dB changes: dot = elbow, star = our 1% threshold")
     ax1.grid(alpha=0.3)
 axes1[0].legend(loc="lower right", fontsize=9)
 fig1.suptitle("ROC curves on the test box (top left = perfect; dotted diagonal = guessing)")
@@ -107,7 +121,7 @@ for ax2, g in zip(axes2, (3, 2)):
     ax2.grid(alpha=0.3, which="both")
 axes2[0].legend(loc="upper left", fontsize=9)
 fig2.suptitle("In counts: false-alarm blobs an analyst would have to check vs changed fields found\n"
-              "(a field is found when at least half of its pixels are flagged; x = most blobs, beyond it they merge)")
+              "(a field is found when at least half of its pixels are flagged; star = our 1% threshold; x = most blobs, beyond it they merge)")
 fig2.tight_layout(rect=(0, 0.03, 1, 1))
 add_notice(fig2)
 fig2.savefig(out_dir / "roc_counts.png", dpi=120)
