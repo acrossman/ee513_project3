@@ -80,7 +80,6 @@ for (name, f), color in zip(methods.items(), colors):
         ax1.plot(fpr, tpr, color=color, label=name)
         ax1.plot(fpr[k], tpr[k], "o", color=color, ms=7)
         tpr_1pct = 100 * np.mean(values > threshold_1pct)
-        ax1.plot(1, tpr_1pct, "*", color=color, ms=13, mec="black", mew=0.6)
         found = 100 * fields_found[g] / fields_total[g]
         peak = np.argmax(false_blobs)
         ax2.plot(np.maximum(false_blobs[peak:], 0.05), found[peak:], color=color, label=name)
@@ -103,7 +102,8 @@ for ax1, g in zip(axes1, (3, 2)):
     ax1.set_xlabel("false positive rate: unchanged pixels flagged (%)")
     ax1.set_ylabel(f"true positive rate: {g} dB changes detected (%)")
     ax1.axvline(1, color="black", ls="--", lw=0.8)
-    ax1.set_title(f"{g} dB changes: dot = elbow, star = our 1% threshold")
+    ax1.text(2.5, 30, "our operating point: 1% false positives", fontsize=8, rotation=90)
+    ax1.set_title(f"{g} dB changes: dot = elbow (closest to top left)")
     ax1.grid(alpha=0.3)
 axes1[0].legend(loc="lower right", fontsize=9)
 fig1.suptitle("ROC curves on the test box (top left = perfect; dotted diagonal = guessing)")
