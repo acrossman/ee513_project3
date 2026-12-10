@@ -207,6 +207,16 @@ log in `results/n2n_unet16_train.log`, curve in `results/n2n_unet16_history.json
 | length | 4,000 steps (64,000 patches, about 2.8 passes over the 117 pairs × 1.78 M pixels), 30 min on 4 CPU threads, seed 0 |
 | checkpoint | chosen by validation loss (21 winter pairs of the validation box, both directions), checked every 250 steps: −1.081 with no filter, −1.136 at step 2,000, best −1.137 at step 4,000 |
 
+**Compared with the original Noise2Noise network** (Lehtinen et al., 2018, appendix A):
+
+| | original paper | this project |
+|---|---|---|
+| network | U-Net, 5 down-sampling levels, 48 channels in the encoder and 96 in the decoder, leaky ReLU; about 0.99 M parameters for one-channel images (a 30-layer RED30 network was used only for the first Gaussian-noise test) | U-Net, 2 levels, 16-64 channels, ReLU; 116,753 parameters (about 8.5× smaller) |
+| training data | 256 × 256 crops from the 50,000 ImageNet validation photos, synthetic noise | 96 × 96 crops from 117 pairs of real radar passes, real speckle |
+| noise | synthetic, independent from pixel to pixel | real, correlated over about one pixel |
+| loss | matched to the noise: L2 (mean), L1 (median), annealed "L0" (mode) | Gamma likelihood, whose minimum is the mean in linear power |
+| optimiser | Adam, learning rate 0.001, constant then a short ramp-down; batch of 4 | Adam, peak learning rate 0.002, one-cycle schedule; batch of 16 |
+
 **Limits.** The hyperparameters were set once, not tuned (only the checkpoint was chosen on
 validation), and there is a single run, so run-to-run spread is unknown. The training strip has
 few bright reflectors (the brightest 0.1% of training pixels are 3.7 dB above the mean), which fits
