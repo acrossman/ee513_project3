@@ -1,6 +1,5 @@
 """
-The classical filters: a boxcar (moving-average) speckle filter, and DCT hard thresholding
-(the tuned classical baseline).
+The classical baseline: DCT hard thresholding on log intensity.
 
 Takes and returns LINEAR intensity (gamma0 power), shape (H, W).
 Speckle model: I = R * n with n ~ Gamma(L, 1/L), E[n] = 1. Averaging N independent pixels of
@@ -34,14 +33,6 @@ def fill_nan(img):
     if hole.any():
         out[hole] = np.median(x[~bad])
     return out, bad
-
-
-def boxcar(img, win=5):
-    """Mean over a win x win window (win odd)."""
-    x, bad = fill_nan(img)
-    out = ndimage.uniform_filter(x, win, mode="reflect").astype(np.float32)
-    out[bad] = np.nan
-    return out
 
 
 def log_speckle_moments(L):

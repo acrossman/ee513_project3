@@ -2,11 +2,11 @@
 
 EE 513 Project 3, Track C (scientific imaging without clean targets). Crow Crossman, Fall 2026.
 
-![Before and after: one radar pass, the 5x5 boxcar, the DCT-threshold baseline, the Noise2Noise output and the 6-pass reference](figures/before_after.png)
+![Before and after: one radar pass, the DCT-threshold baseline, the Noise2Noise output and the 6-pass reference](figures/before_after.png)
 
-*Farmland west of Salem, OR, 2025-11-13, 3.4 km across. From left: one radar pass, a 5×5
-boxcar, the DCT-threshold baseline, Noise2Noise (the deployed ONNX model), and the mean of six
-other passes (the reference).*
+*Farmland west of Salem, OR, 2025-11-13, 3.4 km across. From left: one radar pass, the
+DCT-threshold baseline, Noise2Noise (the deployed ONNX model), and the mean of six other passes
+(the reference).*
 
 ## The problem
 
@@ -36,8 +36,6 @@ so the best it can do is predict what the two passes share: the reflectivity R.
   8×8 patch is transformed with a 2-D DCT, coefficients below k·σ are zeroed, and the overlapping
   estimates are averaged; the log bias is removed at the end. The threshold k is tuned on a
   separate validation area for the metric below: 2.7σ won (`results/dct_tuning.csv`).
-* **Plain averaging:** a boxcar filter, window tuned the same way (5×5, `results/boxcar_tuning.csv`).
-  It is the simplest despeckler and shows the trade-off most clearly.
 * **Reference.** For each of the 7 passes in the stable winter run (Oct 20 to Dec 31), the mean of
   the *other six* raw passes. A test image is never part of its own reference, and no denoiser
   output is ever used as one.
@@ -57,42 +55,40 @@ Test area: farmland west of Salem (`current`), 7 winter passes, 21 date pairs. M
 | method | 2 dB change detected (%) | 3 dB change detected (%) | threshold (dB) | error vs reference, MAE (dB) | output darker by (dB) |
 |---|---|---|---|---|---|
 | raw (no filter) | 3.3 [2.8, 3.7] | 7.7 [6.9, 8.4] | 6.19 | 1.47 [1.35, 1.62] | 0.00 |
-| boxcar 5×5 | **14.4** [11.2, 17.8] | **41.6** [39.0, 44.3] | **2.59** | 1.43 [1.32, 1.53] | 0.00 |
-| DCT threshold 2.7σ | 10.5 [8.1, 13.0] | 32.6 [29.9, 35.4] | 3.24 | 1.16 [1.07, 1.26] | 0.33 [0.32, 0.35] |
+| DCT threshold 2.7σ | **10.5** [8.1, 13.0] | **32.6** [29.9, 35.4] | **3.24** | 1.16 [1.07, 1.26] | 0.33 [0.32, 0.35] |
 | Noise2Noise | 6.0 [4.9, 7.1] | 18.5 [16.7, 20.4] | 3.56 | **1.13** [1.05, 1.21] | -0.03 [-0.06, 0.00] |
 
 Full table: `results/results.md`. 1 dB changes are out of reach for every method (at most 2.8%).
 
 **What this says:**
 
-* **Noise2Noise and the DCT baseline are closest to the truth** (error 1.13 and 1.16 dB against
-  1.43 dB for the boxcar), and Noise2Noise is the only one that is not biased: the DCT output is
+* **Both despecklers are much closer to the truth than the raw pass** (error 1.13 and 1.16 dB
+  against 1.47 dB), and their 95% intervals overlap almost entirely. Noise2Noise is not biased; the DCT output is
   0.33 dB too dark, because it erases bright points (below).
-* **At the operating point Noise2Noise loses to both classical filters.** The boxcar catches 41.6%
-  of 3 dB changes, the DCT baseline 32.6%, Noise2Noise 18.5%. Noise2Noise keeps real field texture,
-  so its output still varies from pass to pass and its 1% false-alarm threshold sits at 3.6 dB.
-  Filters that average texture away along with the speckle need a lower threshold, which is exactly
-  what per-pixel change detection on uniform patches rewards.
+* **At the operating point Noise2Noise loses to the classical baseline.** The DCT threshold catches
+  32.6% of 3 dB changes, Noise2Noise 18.5%. Noise2Noise keeps real field texture, so its output still
+  varies from pass to pass and its 1% false-alarm threshold sits at 3.6 dB against 3.2 dB. A filter
+  that smooths texture away along with the speckle needs a lower threshold, which is exactly what
+  per-pixel change detection on uniform patches rewards. The ranking holds at every false-alarm
+  rate (ROC curves: `exploration/roc_standard_and_objects.py`).
 * **The lesson:** recovering the reflectivity and detecting change are different objectives. The
   "better-looking" despeckler is the worse change detector.
 
 ### Failure crop: the changes Noise2Noise misses
 
-![Flagged pixels for raw, boxcar, DCT threshold and Noise2Noise over injected changes](figures/failure_missed_changes.png)
+![Flagged pixels for raw, DCT threshold and Noise2Noise over injected changes](figures/failure_missed_changes.png)
 
 One date pair with the injected patches, each method at its own 1% false-alarm threshold. Most
-3 dB patches light up after the boxcar (43%) and the DCT baseline (38%); after Noise2Noise (22%)
-many stay dark. This is the operating-point loss in one picture.
+3 dB patches light up after the DCT baseline (38%); after Noise2Noise (22%) many stay dark. This is the operating-point loss in one picture.
 
 ### Fabrication check
 
-![A flat field and injected point targets through boxcar and Noise2Noise](figures/fabrication.png)
+![A flat field and injected point targets through the DCT threshold and Noise2Noise](figures/fabrication.png)
 
 Two inputs where the answer is known (`src/fabrication.py`), all 7 passes, 116 point targets each:
 
 | method | flat field: pixels > 1 dB off (%) | +20 dB point target: power kept (%) |
 |---|---|---|
-| boxcar 5×5 | 2.9 [1.8, 4.0] | 100, spread into a 5×5 square |
 | DCT threshold 2.7σ | **1.7** [0.9, 2.6] | **14.0** [13.7, 14.3]: erased |
 | Noise2Noise | 8.3 [6.8, 10.0] | 70.7 [70.6, 70.7], kept sharp |
 
@@ -102,8 +98,7 @@ Two inputs where the answer is known (`src/fabrication.py`), all 7 passes, 116 p
   speckle is correlated between neighbouring pixels, most strongly down columns.
 * **Point targets (bottom row):** the DCT baseline **erases** them. A single bright pixel spreads
   over all 64 DCT coefficients of its patch, each too small to pass the threshold. That lost power
-  is why its output is 0.33 dB too dark. Noise2Noise keeps points sharp; the boxcar keeps their
-  power but blurs them into squares.
+  is why its output is 0.33 dB too dark. Noise2Noise keeps them sharp, with 71% of their power.
 
 ## Background and definitions
 
@@ -200,7 +195,7 @@ uv run python reproduce.py  # ~15 s
 ```
 
 `reproduce.py` runs on the committed sample (`sample/current`, the 7 winter test passes). It
-despeckles the folder with the command-line tool, scores raw, boxcar, the DCT baseline and Noise2Noise, runs the
+despeckles the folder with the command-line tool, scores raw, the DCT baseline and Noise2Noise, runs the
 fabrication check, writes all three figures and `outputs/results.md`, and checks its numbers
 against the committed run in `results/results.json`.
 
@@ -209,7 +204,6 @@ against the committed run in `results/results.json`.
 ```bash
 uv run python src/despeckle_cli.py path/to/folder outputs/my_run                   # Noise2Noise
 uv run python src/despeckle_cli.py path/to/folder outputs/my_dct --method dct      # classical baseline
-uv run python src/despeckle_cli.py path/to/folder outputs/my_box --method boxcar   # plain averaging
 ```
 
 Outputs keep the input's map projection and size; no-data pixels stay NaN.
@@ -229,7 +223,6 @@ uv sync --group learning
 uv run python src/fetch_s1_rtc.py --bbox -123.14 44.96 -123.06 45.02 --start 2025-01-01 --end 2025-12-31 \
     --burst T013-026582-IW2 --max-dates 40 --tag 2025          # download the burst, crop the test box
 uv run python src/make_box_stack.py --burst T013-026582-IW2 --site val --bbox -123.228 44.943 -123.147 45.004
-uv run python src/tune_boxcar.py                               # pick the boxcar window on val
 uv run python src/tune_dct.py                                  # pick the DCT threshold on val
 uv run python src/n2n_data.py                                  # training pairs (burst minus held-out boxes)
 uv run --group learning python src/n2n.py --steps 4000         # train (~30 min CPU)
@@ -242,12 +235,12 @@ uv run --group learning python src/export_onnx.py              # ONNX export + c
 reproduce.py          one-command reproduction on the sample
 src/
   despeckle_cli.py    the deployed tool (onnxruntime)
-  filters.py          the DCT-threshold baseline and the boxcar
+  filters.py          the DCT-threshold baseline
   evaluate.py         reference, operating point, error, bias, bootstrap
   fabrication.py      flat-field and point-target check
   failure.py          the missed-changes failure crop
   n2n.py, n2n_data.py Noise2Noise model, loss, training data
-  tune_dct.py, tune_boxcar.py   tuning on the validation box
+  tune_dct.py         tuning on the validation box
   export_onnx.py      ONNX export and parity check
   fetch_s1_rtc.py, make_box_stack.py   data download and cropping
 tests/test_evaluate.py

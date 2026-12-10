@@ -14,7 +14,7 @@ from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import evaluate as E  # noqa: E402
-from filters import boxcar  # noqa: E402
+from filters import dct_threshold  # noqa: E402
 
 
 def test_operating_point_on_pure_speckle():
@@ -28,6 +28,6 @@ def test_operating_point_on_pure_speckle():
     assert raw["det_1db"][0] < raw["det_2db"][0] < raw["det_3db"][0]   # bigger changes, more detected
     assert abs(raw["bias_db"][0]) < 1e-9                               # doing nothing has no bias
 
-    box5 = E.evaluate(box, lambda x: boxcar(x, 5))
-    assert box5["threshold_db"] < raw["threshold_db"]                  # averaging tightens the threshold
-    assert box5["det_2db"][0] > raw["det_2db"][0]                      # so it catches more changes
+    dct = E.evaluate(box, lambda x: dct_threshold(x, 2.7, L=L))
+    assert dct["threshold_db"] < raw["threshold_db"]                   # despeckling tightens the threshold
+    assert dct["det_2db"][0] > raw["det_2db"][0]                       # so it catches more changes

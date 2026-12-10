@@ -13,7 +13,6 @@ Examples:
   uv run python src/despeckle_cli.py sample/current outputs/current
   uv run python src/despeckle_cli.py data/raw/T013-026582-IW2 outputs/full --tile 1024
   uv run python src/despeckle_cli.py sample/current outputs/dct --method dct         # the classical baseline
-  uv run python src/despeckle_cli.py sample/current outputs/boxcar --method boxcar   # plain averaging
 """
 import argparse
 import sys
@@ -63,7 +62,6 @@ def tiled(fn, x, tile=512, overlap=32):
     return out
 
 
-BOXCAR_WIN = 5  # tuned on the validation box (results/boxcar_tuning.csv)
 DCT_K = 2.7  # tuned on the validation box (results/dct_tuning.csv)
 
 
@@ -71,9 +69,7 @@ def make_fn(method, model=DEFAULT_MODEL, threads=0):
     if method == "n2n":
         return OnnxDespeckler(model, threads).run
     import filters
-    if method == "dct":
-        return lambda x: filters.dct_threshold(x, DCT_K)
-    return lambda x: filters.boxcar(x, BOXCAR_WIN)
+    return lambda x: filters.dct_threshold(x, DCT_K)
 
 
 def despeckle_array(fn, img, tile=512, overlap=32):
@@ -87,7 +83,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("input", help="a GeoTIFF or a folder of them")
     ap.add_argument("output", help="output folder")
-    ap.add_argument("--method", default="n2n", choices=["n2n", "dct", "boxcar"])
+    ap.add_argument("--method", default="n2n", choices=["n2n", "dct"])
     ap.add_argument("--model", default=str(DEFAULT_MODEL), help="ONNX file (method n2n)")
     ap.add_argument("--tile", type=int, default=512)
     ap.add_argument("--overlap", type=int, default=32)

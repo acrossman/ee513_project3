@@ -10,19 +10,18 @@ out_dir = Path(sys.argv[2])
 sys.path.insert(0, str(root / "src"))
 sys.path.insert(0, str(root))
 from evaluate import db, make_patches, inject, add_notice
-from filters import boxcar, dct_threshold
-from despeckle_cli import BOXCAR_WIN, DCT_K, OnnxDespeckler, despeckle_array
+from filters import dct_threshold
+from despeckle_cli import DCT_K, OnnxDespeckler, despeckle_array
 from reproduce import load_sample
 
 box = load_sample()
 onnx = OnnxDespeckler()
 methods = {
     "no filter": lambda x: x,
-    f"boxcar {BOXCAR_WIN}x{BOXCAR_WIN}": lambda x: boxcar(x, BOXCAR_WIN),
     f"DCT threshold {DCT_K} sigma": lambda x: dct_threshold(x, DCT_K),
     "Noise2Noise": lambda x: despeckle_array(onnx.run, x),
 }
-colors = ["gray", "tab:orange", "tab:green", "tab:blue"]
+colors = ["gray", "tab:green", "tab:blue"]
 
 img, valid = box["img"], box["valid"]
 T = img.shape[0]

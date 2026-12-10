@@ -1,5 +1,5 @@
 """
-The evaluation every despeckler goes through (raw, boxcar, Noise2Noise).
+The evaluation every despeckler goes through (raw, DCT threshold, Noise2Noise).
 
 Test images: the 7 dates of the stable winter run (Oct 20 - Dec 31 2025) of a box.
 Reference:   for test date t, the mean of the OTHER six raw winter dates. A test image is
@@ -29,7 +29,7 @@ GAINS_DB = (-3, -2, -1, 1, 2, 3)
 
 BOXES = {
     # name: (stack file in data/stacks, role)
-    "val": ("T013-026582-IW2_VV_val", "validation: tune the boxcar, pick the Noise2Noise checkpoint"),
+    "val": ("T013-026582-IW2_VV_val", "validation: tune the DCT threshold, pick the Noise2Noise checkpoint"),
     "current": ("T013-026582-IW2_VV_2025", "test: farmland west of Salem, OR"),
 }
 
@@ -57,7 +57,7 @@ def stable_mask(img, valid, win=5, q=0.99, dilate=2):
 
     Even "stable" winter pairs have ~1-1.5% of pixels with real change (rain, ploughing),
     more than the 1% false-alarm budget, so without this mask the threshold would be set by
-    real change instead of by speckle. Test: the variance over the T dates of log(5x5 boxcar),
+    real change instead of by speckle. Test: the variance over the T dates of log(5x5 local mean),
     against its median over the box (~ s^2 chi2(T-1)/(T-1) for a stable pixel); above the
     chi2 99% point the pixel is unstable, then the unstable set is grown by 2 px.
     Built from the raw data only, so every method is scored on the same pixels.
