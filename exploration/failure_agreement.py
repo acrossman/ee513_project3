@@ -68,3 +68,33 @@ ax.set_title(f"Injected changes, {d1[4:6]}/{d1[6:]} vs {d2[4:6]}/{d2[6:]}: where
 fig.tight_layout()
 add_notice(fig)
 fig.savefig(out, dpi=150)
+
+from matplotlib.patches import Rectangle
+
+rgb_plain = np.ones(gain.shape + (3,)) * 0.94
+for mask, hexcode in zip((both, neither, dct_only, n2n_only), colours.values()):
+    rgb_plain[mask] = [int(hexcode[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+fig, axes = plt.subplots(1, 3, figsize=(12, 4.6))
+margin = 4
+for ax, g in zip(axes, (1, 2, 3)):
+    ids = [i for i in np.unique(patch_id[patch_id >= 0]) if abs(gain[patch_id == i][0]) == g]
+    biggest = max(ids, key=lambda i: (patch_id == i).sum())
+    rows, cols = np.nonzero(patch_id == biggest)
+    r0, r1 = max(rows.min() - margin, 0), min(rows.max() + margin + 1, gain.shape[0])
+    c0, c1 = max(cols.min() - margin, 0), min(cols.max() + margin + 1, gain.shape[1])
+    ax.imshow(rgb_plain[r0:r1, c0:c1], interpolation="nearest")
+    ax.add_patch(Rectangle((cols.min() - c0 - 0.5, rows.min() - r0 - 0.5), cols.max() - cols.min() + 1,
+                           rows.max() - rows.min() + 1, fill=False, ec="black", lw=2))
+    m = patch_id == biggest
+    sign = gain[m][0]
+    ax.set_title(f"{sign:+.0f} dB ({m.sum()} px): both {100 * both[m].mean():.0f}%, DCT only {100 * dct_only[m].mean():.0f}%,\n"
+                 f"N2N only {100 * n2n_only[m].mean():.0f}%, both missed {100 * neither[m].mean():.0f}%", fontsize=9)
+    ax.set_xticks([])
+    ax.set_yticks([])
+fig.legend(handles=[Patch(facecolor=c, edgecolor="black", label=k) for k, c in colours.items()],
+           loc="lower center", ncol=4, fontsize=9, frameon=False)
+fig.suptitle(f"Largest injected change of each size, {d1[4:6]}/{d1[6:]} vs {d2[4:6]}/{d2[6:]}", fontsize=10)
+fig.tight_layout(rect=(0, 0.08, 1, 1))
+add_notice(fig)
+fig.savefig(out.with_name(out.stem + "_zoom.png"), dpi=150)
