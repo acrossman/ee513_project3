@@ -61,7 +61,7 @@ def before_after(box, methods, out, size=112, t=2):
               ("reference: mean of the other 6 passes", ref)]
     fig, axs = plt.subplots(1, 4, figsize=(13, 3.9))
     for ax, (title, im) in zip(axs, panels):
-        ax.imshow(db(im[sl]), cmap="gray", vmin=lo, vmax=hi, interpolation="nearest")
+        ax.imshow(db(im[sl]), cmap="viridis", vmin=lo, vmax=hi, interpolation="nearest")
         ax.set_title(title, fontsize=10)
         ax.axis("off")
     fig.suptitle(f"Farmland west of Salem, OR: {size} x {size} px at 30 m ({size*0.03:.1f} km), "

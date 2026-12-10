@@ -2,8 +2,9 @@
 Failure crop: the changes Noise2Noise misses at the operating point.
 
 One winter pair of the box (the first date pair, with the same injected patches and the same
-1% false-alarm thresholds as evaluate.evaluate). For each method, the figure shows which
-pixels get flagged as changed, over the injected patches.
+1% false-alarm thresholds as evaluate.evaluate). For the largest injected change of each size
+(1, 2 and 3 dB), the figure shows, pixel by pixel, whether the DCT threshold and Noise2Noise
+caught it: both, only one of them, or neither.
 """
 import itertools
 
@@ -11,48 +12,68 @@ import numpy as np
 
 from evaluate import FAR, add_notice, db, inject, make_patches
 
+AGREEMENT = {"both missed": (0.0, 0.0, 0.0)}
+
+
+def agreement_colours():
+    from matplotlib import colormaps
+    viridis = colormaps["viridis"]
+    return {"both caught": viridis(0.95)[:3], "only the DCT caught": viridis(0.6)[:3],
+            "only Noise2Noise caught": viridis(0.3)[:3], **AGREEMENT}
+
 
 def missed_changes(box, methods, out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch, Rectangle
     img, ok = box["img"], box["valid"]
     st = box["stable"] & ok
     T = img.shape[0]
     pairs = list(itertools.combinations(range(T), 2))
-    gain, _ = make_patches(img.shape[1:], st, np.random.default_rng(0))   # evaluate()'s layout for pair 0
+    gain, patch_id = make_patches(img.shape[1:], st, np.random.default_rng(0))   # evaluate()'s layout for pair 0
     a, b = pairs[0]
-    res, panels = {}, []
+    res, flags = {}, {}
     for name, f in methods.items():
         g = (lambda x: x) if f is None else f
         filt = np.stack([g(img[t]) for t in range(T)]).astype(np.float64)
         clean = np.concatenate([np.abs(db(filt[i][st]) - db(filt[j][st])) for i, j in pairs])
         thr = float(np.quantile(clean, 1 - FAR))
-        flag = np.abs(db(g(inject(img[a], gain))) - db(filt[b])) > thr
+        flags[name] = np.abs(db(g(inject(img[a], gain))) - db(filt[b])) > thr
         res[name] = {"threshold_db": thr,
-                     **{f"det_{k}db": float(flag[ok & (np.abs(gain) == k)].mean()) for k in (1, 2, 3)}}
-        panels.append((f"{name}: threshold {thr:.1f} dB\n3 dB patches caught: {100*res[name]['det_3db']:.0f}%", flag))
+                     **{f"det_{k}db": float(flags[name][ok & (np.abs(gain) == k)].mean()) for k in (1, 2, 3)}}
 
-    fig, axs = plt.subplots(1, len(panels) + 1, figsize=(3.0 * (len(panels) + 1), 3.5))
-    axs[0].imshow(gain, cmap="RdBu_r", vmin=-3, vmax=3, interpolation="nearest")
-    axs[0].set_title("injected change (dB)\nred = brighter, blue = darker", fontsize=8)
-    colours = np.array([[0, 0, 0], [0.35, 0.25, 0.55], [1, 0.95, 0.55], [1, 0.45, 0.25], [0.35, 0.75, 0.95]])
-    for ax, (title, fl) in zip(axs[1:], panels):
-        code = np.zeros(gain.shape, int)
-        code[gain != 0] = 1
-        code[(gain != 0) & fl] = 2
-        code[(gain == 0) & fl & st] = 3
-        code[(gain == 0) & fl & ~st & ok] = 4
-        ax.imshow(colours[code], interpolation="nearest")
-        ax.set_title(title, fontsize=8)
-    for ax in axs:
-        ax.axis("off")
-    fig.suptitle(f"{box['name']} box, {box['dates'][a]} vs {box['dates'][b]}, each method at its own 1% false-alarm "
-                 "threshold.\nPurple: injected change missed. Yellow: injected change caught. Orange: false alarm on stable ground.\n"
-                 "Blue: flagged where the ground really changed over the winter (not scored).",
-                 fontsize=8)
-    fig.tight_layout(rect=(0, 0.02, 1, 0.86))
+    inside = (gain != 0) & ok
+    dct, n2n = flags["dct"], flags["n2n"]
+    classes = {"both caught": inside & dct & n2n, "only the DCT caught": inside & dct & ~n2n,
+               "only Noise2Noise caught": inside & ~dct & n2n, "both missed": inside & ~dct & ~n2n}
+    colours = agreement_colours()
+    rgb = np.ones(gain.shape + (3,)) * 0.92
+    for key, mask in classes.items():
+        rgb[mask] = colours[key]
+
+    fig, axs = plt.subplots(1, 3, figsize=(12, 4.4))
+    margin = 4
+    for ax, size in zip(axs, (1, 2, 3)):
+        ids = [i for i in np.unique(patch_id[patch_id >= 0]) if abs(gain[patch_id == i][0]) == size]
+        biggest = max(ids, key=lambda i: (patch_id == i).sum())
+        m = patch_id == biggest
+        rows, cols = np.nonzero(m)
+        r0, r1 = max(rows.min() - margin, 0), min(rows.max() + margin + 1, gain.shape[0])
+        c0, c1 = max(cols.min() - margin, 0), min(cols.max() + margin + 1, gain.shape[1])
+        ax.imshow(rgb[r0:r1, c0:c1], interpolation="nearest")
+        ax.add_patch(Rectangle((cols.min() - c0 - 0.5, rows.min() - r0 - 0.5), cols.max() - cols.min() + 1,
+                               rows.max() - rows.min() + 1, fill=False, ec="gray", lw=1.5))
+        share = {k: 100 * v[m].mean() for k, v in classes.items()}
+        ax.set_title(f"{gain[m][0]:+.0f} dB change ({m.sum()} px)\nboth {share['both caught']:.0f}%, "
+                     f"DCT only {share['only the DCT caught']:.0f}%, N2N only {share['only Noise2Noise caught']:.0f}%, "
+                     f"both missed {share['both missed']:.0f}%", fontsize=9)
+        ax.set_xticks([])
+        ax.set_yticks([])
+    fig.legend(handles=[Patch(facecolor=c, edgecolor="gray", label=k) for k, c in colours.items()],
+               loc="lower center", ncol=4, fontsize=9, frameon=False)
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     add_notice(fig)
-    fig.savefig(out, dpi=140)
+    fig.savefig(out, dpi=150)
     plt.close(fig)
     return res

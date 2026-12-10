@@ -21,7 +21,8 @@ methods = {
     f"DCT threshold {DCT_K} sigma": lambda x: dct_threshold(x, DCT_K),
     "Noise2Noise": lambda x: despeckle_array(onnx.run, x),
 }
-colors = ["gray", "tab:green", "tab:blue"]
+from matplotlib import colormaps
+colors = [colormaps["viridis"](v) for v in (0.0, 0.6, 0.3)]
 
 img, valid = box["img"], box["valid"]
 T = img.shape[0]

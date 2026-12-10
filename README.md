@@ -88,10 +88,15 @@ are each method's elbow, where a false alarm and a miss cost the same.*
 
 ### Failure crop: the changes Noise2Noise misses
 
-![Flagged pixels for raw, DCT threshold and Noise2Noise over injected changes](figures/failure_missed_changes.png)
+![Largest 1, 2 and 3 dB injected changes, pixel by pixel: caught by both methods, only the DCT, only Noise2Noise, or neither](figures/failure_missed_changes.png)
 
-One date pair with the injected patches, each method at its own 1% false-alarm threshold. Most
-3 dB patches light up after the DCT baseline (38%); after Noise2Noise (22%) many stay dark. This is the operating-point loss in one picture.
+The largest injected change of each size in one pair (Oct 20 and Nov 1), each method at its own 1%
+false-alarm threshold. At 1 and 2 dB both methods miss nearly everything. At 3 dB they split: both
+catch 28% of the field, the DCT alone another 40%, Noise2Noise alone 1%. When they disagree it is
+almost always the DCT that found the change. Both miss pixels along the edge of a changed field,
+because both borrow from neighbouring pixels.
+
+Full map of every injected change in that pair: `exploration/failure_agreement.py`.
 
 ### Fabrication check
 

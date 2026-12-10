@@ -93,8 +93,8 @@ def figure(box, methods, out, size=64, t=2):
     fig, axs = plt.subplots(2, len(cols), figsize=(2.5 * len(cols), 5.2))
     for j, (name, f) in enumerate(cols):
         g = (lambda x: x) if f is None else f
-        axs[0, j].imshow(db(g(flat)[sl]), cmap="gray", vmin=level - 6, vmax=level + 6, interpolation="nearest")
-        axs[1, j].imshow(db(g(pts)[sl]), cmap="gray", vmin=lo_p - 2, vmax=hi_p + 12, interpolation="nearest")
+        axs[0, j].imshow(db(g(flat)[sl]), cmap="viridis", vmin=level - 6, vmax=level + 6, interpolation="nearest")
+        axs[1, j].imshow(db(g(pts)[sl]), cmap="viridis", vmin=lo_p - 2, vmax=hi_p + 12, interpolation="nearest")
         axs[0, j].set_title(name, fontsize=9)
         for a in axs[:, j]:
             a.set_xticks([])
