@@ -63,7 +63,7 @@ Test box: 212 × 223 px (6.4 × 6.7 km) of farmland west of Salem, OR; the 7 win
 
 *Figure 2. ROC curves at the strict end: flagged pixels per km² of changed ground against per km² of
 unchanged ground, as the threshold moves from strict (left) to loose. The dashed line is the 1%
-operating point, 11 false-alarm pixels per km². The full curves are in the
+operating point, 11 false-alarm pixels per km². Note the different scales of each axis. The full curves are in the
 [supplement](#full-roc-curves).*
 
 ![Largest 1, 2 and 3 dB injected changes, pixel by pixel: caught by both methods, only the DCT, only Noise2Noise, or neither](figures/failure_missed_changes.png)
