@@ -27,12 +27,14 @@ img, valid = box["img"], box["valid"]
 T = img.shape[0]
 pairs = list(itertools.combinations(range(T), 2))
 box_km2 = img.shape[1] * img.shape[2] * 0.03 * 0.03
-fpr_levels = np.linspace(0, 1, 401)
+fpr_levels = np.unique(np.concatenate([np.logspace(-5, -2.5, 80), np.linspace(0.0025, 1, 400)]))
 blob_thresholds = np.linspace(0.2, 9, 150)
 eight_connected = np.ones((3, 3))
 
 fig1, axes1 = plt.subplots(1, 2, figsize=(12, 5.6))
 fig2, axes2 = plt.subplots(1, 2, figsize=(12, 4.8))
+fig3, axes3 = plt.subplots(1, 2, figsize=(12, 4.8))
+px_per_km2 = 1 / (0.03 * 0.03)
 for (name, f), color in zip(methods.items(), colors):
     filt = np.stack([f(img[t]) for t in range(T)]).astype(np.float64)
     ok = valid & np.all(np.isfinite(filt) & (filt > 0), axis=0)
@@ -78,6 +80,8 @@ for (name, f), color in zip(methods.items(), colors):
         k = np.argmin(np.hypot(fpr, 100 - tpr))
         ax1.plot(fpr / 100, tpr / 100, color=color, label=name)
         ax1.plot(fpr[k] / 100, tpr[k] / 100, "o", color=color, ms=7)
+        ax3 = axes3[0 if g == 3 else 1]
+        ax3.plot(fpr / 100 * px_per_km2, tpr / 100, color=color, label=name)
         tpr_1pct = 100 * np.mean(values > threshold_1pct)
         found = 100 * fields_found[g] / fields_total[g]
         peak = np.argmax(false_blobs)
@@ -104,6 +108,20 @@ for ax1, g in zip(axes1, (3, 2)):
     ax1.set_title(f"{g} dB change")
     ax1.grid(alpha=0.3)
 axes1[0].legend(loc="lower right", fontsize=9)
+for ax3, g in zip(axes3, (3, 2)):
+    ax3.set_xscale("log")
+    ax3.set_xlim(0.5, 1200)
+    ax3.set_ylim(0, 1)
+    ax3.axvline(0.01 * px_per_km2, color="black", ls="--", lw=0.8)
+    ax3.set_xlabel("false alarms (flagged pixels per km$^2$ of unchanged ground)")
+    ax3.set_ylabel("true positive rate (flags per changed pixel)")
+    ax3.set_title(f"{g} dB change")
+    ax3.grid(alpha=0.3, which="both")
+axes3[0].legend(loc="upper left", fontsize=9)
+fig3.suptitle("ROC on Test Box")
+fig3.tight_layout(rect=(0, 0.03, 1, 1))
+add_notice(fig3)
+fig3.savefig(out_dir / "roc_per_km2.png", dpi=120)
 fig1.suptitle("ROC on Test Box")
 fig1.tight_layout(rect=(0, 0.03, 1, 1))
 add_notice(fig1)
