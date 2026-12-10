@@ -18,6 +18,7 @@ import numpy as np
 from scipy import ndimage
 
 from evaluate import add_notice, bootstrap_mean, db, loo_reference
+from filters import fill_nan
 
 POINT_GAIN_DB = 20
 SPACING = 14
@@ -45,9 +46,11 @@ def point_sites(stable, rng, spacing=SPACING, margin=10):
 def add_points(img_t, ref_t, sites):
     """img_t plus +20 dB single-pixel targets at `sites`; returns (new image, added power)."""
     A = np.zeros_like(img_t)
-    loc = ndimage.uniform_filter(ref_t, 5)
+    loc = ndimage.uniform_filter(fill_nan(ref_t)[0], 5)
     for r, c in sites:
         A[r, c] = 10 ** (POINT_GAIN_DB / 10) * loc[r, c]
+    if not all(np.isfinite(A[r, c]) and A[r, c] > 0 for r, c in sites):
+        raise ValueError("a point target was not injected")
     return img_t + A, A
 
 
@@ -64,6 +67,8 @@ def check(box, f, seed=0):
         with_pts, A = add_points(img[t], ref[t], sites)
         d = f(with_pts).astype(np.float64) - f(img[t]).astype(np.float64)
         kept += [d[r - 3:r + 4, c - 3:c + 4].sum() / A[r, c] for r, c in sites]
+    if not np.all(np.isfinite(kept)):
+        raise ValueError("a point-target score is not finite")
     return {"flat_field_off_1db": bootstrap_mean(flat_off, seed=seed),
             "point_power_kept": bootstrap_mean(kept, seed=seed),
             "n_points": len(kept)}
