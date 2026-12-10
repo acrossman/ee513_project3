@@ -30,7 +30,7 @@ so the best it can do is predict what the two passes share: the reflectivity R.
   linear intensity. The loss is the Gamma negative log-likelihood `ln R̂ + t / R̂`, which is
   minimised when R̂ equals the *mean* of the target, so the output is unbiased in linear power.
   Pixels that really changed between the two passes (rain, ploughing) are left out of the loss.
-  30 minutes on a laptop CPU.
+  30 minutes on a laptop CPU. Full training data and settings: [Noise2Noise training details](#noise2noise-training-details).
 * **Classical baseline: DCT hard thresholding** (EE 513 Lecture 10, slide 25), on log-intensity,
   where speckle is additive with a known spread (σ = 0.37 for L = 7.8 looks). Every overlapping
   8×8 patch is transformed with a 2-D DCT, coefficients below k·σ are zeroed, and the overlapping
@@ -104,6 +104,91 @@ Two inputs where the answer is known (`src/fabrication.py`), all 7 passes, 116 p
   over all 64 DCT coefficients of its patch, each too small to pass the threshold. That lost power
   is why its output is 0.33 dB too dark. Noise2Noise keeps points sharp; the boxcar keeps their
   power but blurs them into squares.
+
+## Background and definitions
+
+**The noise, measured on this data** (scripts in `exploration/`):
+
+| property | value | how it was measured |
+|---|---|---|
+| speckle spread per pass | about 1.6 dB | residual of two unchanged passes ÷ √2 (2.08 dB / √2); matches theory for L = 7.8 |
+| spread vs brightness | constant in dB (1.55-1.73 dB); grows 6.4× from dark to bright ground in linear units | 12 brightness groups of the test box, against the 6-pass reference |
+| equivalent number of looks, L | 7.8 (9-10.5 from a Gamma fit to a stable pair's residual) | averages of the stable 5- and 7-pass runs |
+| correlation between neighbours | 0.24 down columns, 0.10 along rows at 1 px; about 0.03 at 2 px | residual of two unchanged passes |
+
+**Definitions**
+
+* **Speckle.** Noise made by the radar itself: each pixel's echo is the sum of many scatterers whose
+  waves interfere at random. It multiplies the signal, I = R · n, where R is the ground's
+  reflectivity and n has mean 1 and a Gamma distribution.
+* **dB (decibels).** 10·log10 of the intensity. In dB, multiplicative speckle becomes additive with
+  the same spread everywhere, which is why the DCT threshold and Noise2Noise work on the log image.
+* **Equivalent number of looks (L).** How many independent speckle samples a pixel effectively
+  averages. More looks means less speckle; the log-speckle spread is √ψ′(L) (ψ′ is the trigamma
+  function), 0.37 nepers = 1.6 dB for L = 7.8.
+* **Pass.** One Sentinel-1 acquisition of the burst; the same ground is revisited every 12 days.
+* **Test box / validation box.** Two 6.4 × 6.7 km areas of farmland near Salem, OR. Settings are
+  chosen on the validation box only; every reported number comes from the test box.
+* **Reference.** The best available stand-in for the truth: for each winter pass, the mean of the
+  *other six* passes (about 0.65 dB of speckle left). Never a denoiser's output.
+* **Stable pixels.** Pixels whose 5×5-averaged brightness stays within what speckle alone explains
+  across the 7 winter passes (82-87% of the box). False alarms are counted only there, so real
+  change can't set the threshold.
+* **Operating point.** The one setting we report at: each method's change threshold is chosen so
+  that **1% of unchanged pixels are flagged**.
+* **False alarm (false positive).** A pixel flagged as changed when the ground did not change.
+  **Miss (false negative):** a changed pixel that isn't flagged. **Detection rate (true positive
+  rate):** the fraction of changed pixels flagged.
+* **ROC curve.** Detection rate against false-alarm rate as the threshold sweeps from strict to
+  loose; top left is perfect, the diagonal is guessing. Our 1% is one point on it. The **elbow** is
+  the point closest to the top-left corner, where a false alarm and a miss cost the same.
+  (`exploration/roc_standard_and_objects.py`)
+* **MAE (mean absolute error).** Average of |output − reference| in dB.
+* **Bias.** dB(mean input) − dB(mean output); positive means the output is too dark.
+* **Bootstrap interval.** Resample the date pairs (or dates × blocks) with replacement 4,000 times
+  and take the middle 95% of the resulting means.
+* **DCT hard thresholding.** Write each 8×8 patch as 64 cosine patterns (the DCT), set every
+  coefficient smaller than k·σ to zero, and invert. Speckle spreads thinly over all 64 patterns;
+  real structure concentrates in a few (EE 513 Lecture 10, slides 23-25).
+* **Noise2Noise.** Train a network to turn one noisy pass into *another* noisy pass of the same
+  ground. It can't predict the second pass's speckle, so the best it can learn is the ground
+  itself (Lehtinen et al., 2018; EE 513 Lecture 12, slide 31).
+* **Fabrication.** Detail in the output that isn't on the ground: invented (fake points, streaks)
+  or erased (real points removed). Checked with known structures injected into real passes.
+
+## Noise2Noise training details
+
+One training run, on 2026-11-29, on a laptop CPU (`src/n2n_data.py`, `src/n2n.py`;
+log in `results/n2n_unet16_train.log`, curve in `results/n2n_unet16_history.json`).
+
+**Training data**
+
+| | |
+|---|---|
+| source | burst T013-026582-IW2 (VV, 30 m), all 31 passes of 2025: ocean edge, Coast Range forest, Willamette Valley farmland |
+| held out | the test box, the validation box and an earlier vineyard test box, each grown by a 32 px buffer, so no training patch touches them |
+| training area | 1.78 M pixels with data on all 31 dates (about 63% of the burst rectangle has no radar data) |
+| pairs | the quietest 25% of the 465 pairs of passes: **117 pairs**, each with at most 4.1% of pixels changed (a fixed 2% cut kept only 6). All 31 dates appear |
+| change masking | in each patch, pixels whose 7×7-average ratio is more than 3.5 robust σ from the median (grown 3 px) are left out of the loss: about 9% |
+| augmentation | horizontal and vertical flips, and swapping input and target. No 90° rotations: the speckle is more correlated down columns than along rows |
+
+**Model and settings**
+
+| setting | value |
+|---|---|
+| network | 2-level U-Net, 16 base channels, 116,753 parameters, about 44 px receptive field |
+| input / output | log intensity, normalised (mean −2.31, sd 1.06); the network predicts a correction to the log image and starts as the identity |
+| loss | Gamma negative log-likelihood, ln R̂ + t / R̂ |
+| optimiser | Adam, peak learning rate 0.002, one-cycle schedule (5% warm-up) |
+| batch | 16 patches of 96 × 96 px |
+| length | 4,000 steps (64,000 patches, about 2.8 passes over the 117 pairs × 1.78 M pixels), 30 min on 4 CPU threads, seed 0 |
+| checkpoint | chosen by validation loss (21 winter pairs of the validation box, both directions), checked every 250 steps: −1.081 with no filter, −1.136 at step 2,000, best −1.137 at step 4,000 |
+
+**Limits.** The hyperparameters were set once, not tuned (only the checkpoint was chosen on
+validation), and there is a single run, so run-to-run spread is unknown. The training strip has
+few bright reflectors (the brightest 0.1% of training pixels are 3.7 dB above the mean), which fits
+the model's poor behaviour on cities in an earlier test. Training covers all seasons; the test is
+winter only.
 
 ## Run it
 
