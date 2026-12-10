@@ -126,6 +126,14 @@ Waived: pipeline diagram; tests beyond one on the core function; demo app (a CLI
 - Evaluation now runs N2N through ONNX everywhere; `reproduce.py` regenerates every number and figure in the README from `sample/current` (~10 s, no PyTorch). `results/` and `figures/` are a copy of that run.
 - **Verification:** all numbers identical to the full version (3 dB detection boxcar 41.6 / N2N 18.5 %, MAE 1.43 / 1.13 dB, flat field 2.9 / 8.3 %); fresh `uv sync` (no PyTorch): 1 test passes, reproduce matches the committed run; PyTorch checkpoint vs ONNX on a random image: max 2.3e-6 dB. Point retention is now measured on +20 dB points only (70.8% for N2N; was 71% when alternating with +10 dB points).
 
+## Restart, 2026-12-05 to 12-10
+
+- **12-05:** Crow restarted in a fresh folder (`project_3`, its own public repo) to digest the work; the first version is kept outside the repo. Exploration of the data and methods (scripts in `exploration/`): contact sheets, residual maps and histograms (speckle 1.6 dB per pass, L ≈ 9-10.5 from a Gamma fit to a stable pair's log-ratio, lag-1 correlation 0.10 along rows / 0.24 down columns; the fit gives a wrong L = 3.8 on a changed pair), linear vs log (speckle spread grows 6.4x with brightness in linear units, flat at 1.6 dB in log), boxcar windows, BM3D over sigma, a worked BM3D / Noise2Noise note on synthetic data.
+- **12-10, decision (Crow): classical baseline = DCT hard thresholding** (Lecture 10, slide 25) on log-intensity, instead of the boxcar or BM3D. Tuned on `val` for 2 dB detection: 2.7σ won (the lecture's value; grid 1.0-3.5σ brackets the peak). Test box: 3 dB detection 32.6% [29.9, 35.4], MAE 1.16 dB, 0.33 dB darker. The boxcar stays as the plain-averaging row.
+- **12-10, bug found and fixed:** the fabrication check lost 40 of 116 point targets per date. `uniform_filter` spread each pass's 3 no-data pixels along whole rows and columns of the reference used to scale the targets, so those targets were NaN; `bootstrap_mean` then dropped their NaN scores without a warning. Found by noticing (12-05) that some points in the figure looked sharp after the boxcar, which is impossible. Fix: fill the reference first; the check now raises if any target is missing or any score is not finite. Noise2Noise point retention 70.8% -> 70.7% (small change, but the old number used only 76 of 116 targets).
+- **12-10, new result:** the DCT baseline erases point targets (14.0% of a +20 dB point's power kept), which explains its 0.33 dB darkening, and it invents faint vertical streaks on the flat field (white-noise assumption on correlated speckle).
+- Fresh-clone test 12-10: `uv sync`, `reproduce.py` (17 s): all 8 checks match; 1 test passes; repo 7.6 MB.
+
 ## Not yet done
 
 - Report; decisions-and-verification statement; resume line (Crow writes)
