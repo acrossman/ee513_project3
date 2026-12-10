@@ -74,10 +74,17 @@ Full table: `results/results.md`. 1 dB changes are out of reach for every method
 * **The lesson:** recovering the reflectivity and detecting change are different objectives. The
   "better-looking" despeckler is the worse change detector.
 
-![ROC curves for no filter, the DCT threshold and Noise2Noise, with the 1% operating point](figures/roc.png)
+![ROC curves zoomed to the strict end, in flagged pixels per km2](figures/roc.png)
 
-*ROC curves on the test box (`exploration/roc_standard_and_objects.py`). The dashed line is the 1%
-operating point; the dots are each method's elbow, where a false alarm and a miss cost the same.*
+*ROC curves on the test box, strict end (`exploration/roc_standard_and_objects.py`): flagged pixels per
+km² of changed ground against per km² of unchanged ground. The dashed line is the 1% operating point,
+11 false-alarm pixels per km². At that line the DCT flags about 33 changed pixels per false alarm on
+3 dB changes, Noise2Noise about 19.*
+
+![Full ROC curves, rates per pixel](figures/roc_full.png)
+
+*The full curves, as rates per pixel: top left is perfect, the dotted diagonal is guessing, and the dots
+are each method's elbow, where a false alarm and a miss cost the same.*
 
 ### Failure crop: the changes Noise2Noise misses
 
