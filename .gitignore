@@ -20,3 +20,7 @@ exploration/methods_note/*
 # Outputs, tests cache, models
 .pytest_cache/
 models/*.pt
+
+# Report: keep the LaTeX source, not the build files or the PDF
+report/*
+!report/report.tex

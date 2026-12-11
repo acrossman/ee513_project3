@@ -1,0 +1,230 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small}
+\graphicspath{{../figures/}}
+
+\title{\vspace{-1.5em}Self-Supervised Despeckling of Sentinel-1 Radar over Farmland}
+\author{Crow Crossman --- EE 513 Project 3, Track C\\\url{https://github.com/acrossman/ee513_project3}}
+\date{\vspace{-1.2em}}
+
+\begin{document}
+\maketitle
+
+\section{Problem and Data}
+
+Synthetic Aperture Radar (SAR) is a remote sensing technology in which a small antenna on a moving platform simulates a much larger antenna as it
+passes over a region. This makes high resolution radar imaging from aircraft and satellites possible, day or night and through clouds.
+While these high resolution images are useful they inherently carry noise called speckle, created by the random interference
+of the backscattered echoes from the many scatterers inside each pixel. Every radar image carries speckle as multiplicative noise, $I = R\cdot n$, where $R$ is the reflectivity of the ground and $n$ is random with mean 1.
+Regardless of speckle, this imaging data is useful as it covers large swaths of topography and is readily available for free via organizations like NASA.
+In this report I examine how effective various denoisers including Discrete Cosine Transform (DCT) thresholding and a learned Noise2Noise model are on SAR imagery.
+I establish a baseline with a tuned DCT thresholding model and compare it against the Noise2Noise model.
+I also evaluate the tradeoff between lost pixels and imagined pixels for both methods.
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lp{0.76\textwidth}}
+    \toprule
+    Product & OPERA L2 RTC-S1 v1 (NASA/JPL, via the ASF DAAC); calibrated radar backscatter, no speckle filter \\
+    Burst & T013-026582-IW2, VV polarisation, 30\,m pixels, same orbit track and grid on every pass \\
+    Passes & all 31 passes of 2025, one every 12 days \\
+    Test box & $212\times223$\,px ($6.4\times6.7$\,km) of farmland west of Salem, OR \\
+    Test images & the 7 passes of the winter run, Oct 20 to Dec 31 (21 pairs) \\
+    Validation box & a separate farmland box of the same burst; used for every tuning choice \\
+    Training area & the rest of the burst (1.78\,M px), test and validation boxes held out with a 32\,px buffer \\
+    Reference & for each test pass, the mean of the other six winter passes (estimated 0.65\,dB of speckle left) \\
+    \bottomrule
+  \end{tabular}
+  \caption{The data. Definitions and the full training setup are in the repository README.}
+  \label{tab:data}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{before_after.png}
+  \vspace{-1.8em}
+  \caption{One winter pass (Nov 13, 2025) of a $3.4$\,km crop of the test box, the two denoisers, and its reference, the mean of the other six winter passes. The winter passes are an off season for farm work, and they are the longest quiet run of the year (README, \emph{Why the winter passes are the test images}).}
+  \label{fig:beforeafter}
+\end{figure}
+
+\section{Methods}
+
+\textbf{Classical baseline: DCT thresholding.}
+The image is first converted to decibels (a log scale so noise is treated as additive), where speckle stops depending on how bright the ground is and has a known, fixed strength.
+The image is then cut into overlapping $8\times8$ patches, and each patch is rewritten as a sum of 64 standard cosine patterns.
+Real structure, such as a field edge, concentrates in a few strong patterns, while speckle spreads thinly over all of them.
+So every pattern weaker than a threshold is removed, each patch is rebuilt from what is left, and the overlapping patches are averaged.
+A small correction at the end keeps the result from coming out too dark.
+The threshold, in multiples of the speckle strength, was tuned on the validation box; 2.7 gave the best change detection.
+
+\textbf{Self-supervised method: Noise2Noise} (Lehtinen et al., 2018).
+No clean image exists to train on, but two passes of the same ground are two independent noisy copies of it.
+A small neural network (a U-Net with 117\,k parameters, much smaller than the network used by Lehtinen et al.) is trained to turn one pass into \emph{another} pass of the same place.
+It cannot predict the other pass's speckle, so the best it can learn is the ground itself.
+It was trained on the 117 quietest of the 465 pairs of passes over the training area, with pixels that really changed between the two passes left out.
+Its loss function is chosen so that the output is not biased brighter or darker.
+The trained model is exported to the ONNX format and run, without the training software, by a command-line tool that despeckles a folder of images.
+Training data and settings are in the README.
+
+\textbf{Scoring: Change Detection.}
+Given that two passes are 12 days apart, how effectively can we spot a change?
+For each of the 21 pairs of test passes, synthetic objects of 1, 2, or 3\,dB brighter or darker are injected to represent field-sized changes before filtering.
+Both passes are then filtered, and a pixel is flagged as changed when their difference exceeds a threshold.
+Each method gets its own threshold, set so that only 1\% of unchanged pixels are flagged (false alarms).
+Holding the false-alarm rate fixed and comparing how much each method catches is the standard way radar detectors are designed and compared (constant false alarm rate, CFAR).
+The score is the share of injected pixels that get flagged.
+The false-alarm rate is kept low on the assumption that acting on a change that is not there costs more than missing one. This could be argued the other way though.
+
+\textbf{Closeness to the reference.} The average difference in dB from the reference (mean absolute error, MAE), and whether the output comes out brighter or darker overall (bias).
+
+\textbf{Uncertainty.} Each number carries a 95\% interval from resampling the 21 pairs, and for MAE the dates and image blocks, 4{,}000 times (bootstrap).
+The pairs share passes, so they are not fully independent, and the intervals are probably somewhat too narrow.
+
+\section{Results}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{roc.png}
+  \vspace{-1.5em}
+  \caption{How many pixels each method flags on ground that changed (up) against on ground that did not (across), per km$^2$, as the threshold moves from strict (left) to loose, for 3\,dB and 2\,dB changes. Only the strict end, up to 100 false alarms per km$^2$, is shown; the full curves are in the README. The dashed line is our operating point, 1\% false alarms, which is 11 flagged pixels per km$^2$ of unchanged ground.}
+  \label{fig:roc}
+\end{figure}
+
+\begin{table}[H]
+  \centering\small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccc}
+    \toprule
+    Method & 2\,dB caught (\%) & 3\,dB caught (\%) & Threshold (dB) & MAE vs reference (dB) & Too dark by (dB) \\
+    \midrule
+    No filter & 3.3 [2.8, 3.7] & 7.7 [6.9, 8.4] & 6.19 [6.03, 6.34] & 1.47 [1.35, 1.62] & 0.00 \\
+    DCT threshold & \textbf{10.5} [8.1, 13.0] & \textbf{32.6} [29.9, 35.4] & \textbf{3.24} [3.05, 3.39] & 1.16 [1.07, 1.26] & 0.33 [0.32, 0.33] \\
+    Noise2Noise & 6.0 [4.9, 7.1] & 18.5 [16.7, 20.4] & 3.56 [3.43, 3.66] & \textbf{1.13} [1.05, 1.21] & $-0.03$ [$-0.06$, 0.00] \\
+    \bottomrule
+  \end{tabular}}
+  \caption{Test box, 7 winter passes, 21 pairs; mean [95\% interval]. Changes caught at 1\% false alarms. 1\,dB changes are out of reach for every method (at most 2.1\%).}
+  \label{tab:results}
+\end{table}
+
+Both denoisers bring the image much closer to the reference than doing nothing (MAE 1.16 and 1.13\,dB against 1.47\,dB), and their intervals overlap almost completely, so on closeness to the reference they are tied.
+Noise2Noise is not biased, while the DCT output is 0.33\,dB too dark; Section~5 shows why.
+At the operating point of no more than 1\% false alarms, the DCT threshold catches 32.6\% of 3\,dB changes and Noise2Noise only 18.5\%.
+Noise2Noise keeps the real texture inside fields, so its output still varies from one pass to the next, and to stay at 1\% false alarms its threshold has to sit higher (3.56 [3.43, 3.66]\,dB against 3.24 [3.05, 3.39]\,dB).
+The DCT threshold smooths that texture away along with the speckle, which is exactly what spotting a uniform change rewards.
+Figure~\ref{fig:roc} shows this relationship across all potential operating points.
+At the 1\% threshold, the DCT flags 33 [30, 35] times as many pixels per km$^2$ of ground with a 3\,dB change as per km$^2$ of unchanged ground, and Noise2Noise 19 [17, 20] times.
+So the method closest to the reference is the worse change detector: recovering the ground and detecting change are different goals.
+
+\section{Failure Analysis}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{failure_missed_changes.png}
+  \vspace{-1.5em}
+  \caption{The largest injected change of each size in one test pair (Oct 20 and Nov 1), pixel by pixel, with each method at its own 1\% false-alarm threshold: caught by both, by only one, or missed by both (black). The gray frame is the edge of the injected change.}
+  \label{fig:failure}
+\end{figure}
+
+Figure~\ref{fig:failure} shows where the operating-point loss comes from.
+At 1\,dB and 2\,dB both methods miss almost everything (98\% and 87\% respectively). 
+The small change cannot be told apart from speckle in a single pair of passes.
+At 3\,dB the methods split.
+Both catch 28\% of the field, the DCT threshold alone catches another 40\%, and Noise2Noise alone only 1\%.
+When the two disagree, it is almost always the DCT that found the change; Noise2Noise succeeds mainly on the strongest parts of a change that the DCT also finds.
+Noise2Noise keeps the real texture inside each field, so the same field looks slightly different from pass to pass; that variation pushes its threshold up, and a change has to stand out from it.
+These three synthetic objects are the largest of each size in this pair, not a random sample, so the percentages above describe this one pair only and carry no interval; over all 21 pairs the DCT catches 32.6\% of 3\,dB change and Noise2Noise 18.5\%.
+
+\section{Imagined Details}
+
+A denoiser can make the image look better while making it less true, either by inventing structure that is not on the ground or by erasing structure that is.
+While the denoisers result in images that look good to the human eye they can be problematic for scientific measurement and experimentation.
+Both methods were run on two inputs where the right answer is known, built from real test passes.
+
+\begin{itemize}\setlength\itemsep{0pt}
+  \item \textbf{Flat field.} A perfectly uniform scene carrying a real pass's speckle. The true output is flat, so any structure in it was invented.
+  \item \textbf{Point targets.} Single pixels made 20\,dB brighter than their surroundings injected into a real pass. These injections should not be eliminated.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{fabrication.png}
+  \vspace{-0.8em}
+  \caption{A $64\times64$ pixel crop. Top: the flat field. Bottom: $+20$\,dB point targets on a 16-pixel grid.}
+  \label{fig:fabrication}
+\end{figure}
+
+\begin{table}[H]
+  \centering\small
+  \begin{tabular}{lcc}
+    \toprule
+    Method & Flat field: pixels more than 1\,dB off (\%) & Point target: power kept (\%) \\
+    \midrule
+    DCT threshold & 1.7 [0.9, 2.6] & 14.0 [13.7, 14.3] \\
+    Noise2Noise & 8.3 [6.8, 10.0] & 70.7 [70.6, 70.7] \\
+    \bottomrule
+  \end{tabular}
+  \caption{All 7 test passes, 116 point targets each; mean [95\% interval].}
+  \label{tab:fabrication}
+\end{table}
+
+The two methods fail in opposite ways.
+\textbf{The DCT threshold erases.} A single bright pixel is spread thinly across all the cosine patterns of its patch, each too weak to pass the threshold, so 86\% of a point target's power is removed; that lost power is why its output is 0.33\,dB too dark overall.
+It also invents faint vertical streaks on the flat field, because it treats the noise as independent from pixel to pixel.
+The speckle is correlated between neighbouring pixels because each 30\,m pixel is resampled from overlapping radar measurements.
+It is strongest down the image columns, likely because the satellite's near-polar orbit runs roughly north--south and its resolution is coarser along its track.
+\textbf{Noise2Noise invents.} It keeps real points sharp, but on the flat field it turns isolated bright speckle into fake point targets: 8.3\% of its pixels are more than 1\,dB off, against 1.7\% for the DCT.
+In change detection those fake points differ from pass to pass and become scattered false alarms, which is part of why its threshold has to sit higher.
+
+For satellite imagery used to make decisions, invented detail can be dangerous since it can lead to acting on something that is not there.
+Erased detail can also be dangerous by missing real objects of consequence.
+Neither method is safe to use without knowing which way it fails.
+
+\newpage
+\section*{Decisions and Verification Statement}
+
+{\small
+\textbf{Decisions, and what I rejected}
+\begin{itemize}\setlength\itemsep{1pt}
+  \item \textbf{Noise2Noise, not Noise2Void.} Sentinel-1 gives many passes of the same ground with independent speckle, so pairs of passes are natural training pairs. Noise2Void was rejected because its one-pixel blind spot assumes independent noise, and the speckle here is correlated (0.24 between vertical neighbours, 0.10 between horizontal ones).
+  \item \textbf{DCT thresholding as the classical baseline.} Chosen because it is small, fully explainable and tunable with one knob; its threshold was tuned on a separate validation box ($2.7\times$ the speckle strength, with the grid bracketing the peak). BM3D was rejected: in the first version it took about 4 minutes per tuning setting, kept only 10\% of a point target's power and invented streaks. A boxcar filter was tried and then dropped from the study as simple averaging rather than a real denoiser.
+  \item \textbf{Change detection at 1\% false alarms as the operating point}, scored on injected changes of 1--3\,dB. I judged acting on an invented change to be costlier than missing a real one. Intersection over union was rejected as the headline because it depends on how much of the scene changed; it gives the same ranking.
+  \item \textbf{The reference is the mean of the other six winter passes}, never a denoiser output. Winter was chosen because it is the longest quiet run of the year (1.2\% of pixels changed between passes, against 4.6\% for the rest of the year).
+  \item \textbf{Scope:} one test box, VV polarisation only. Dropped a city box, a vineyard box, other classical filters and model quantisation.
+\end{itemize}
+
+\textbf{AI tools}
+\begin{itemize}\setlength\itemsep{1pt}
+  \item Claude Code (Claude Opus 5.5) wrote most of the code (data download, evaluation, filters, Noise2Noise training, ONNX export, command-line tool, figures), ran the analyses, drafted the README and report sections, and built exploration figures I used to understand the data. I made the decisions above, chose what each figure shows, and rewrote the drafted report text.
+\end{itemize}
+
+\textbf{How I checked the results}
+\begin{itemize}\setlength\itemsep{1pt}
+  \item \textbf{Known-answer test:} on simulated speckle, the 1\% threshold from \texttt{evaluate()} matches the closed form from the $F(2L, 2L)$ distribution. On the real data the raw threshold is 6.19\,dB against 6.0\,dB from theory.
+  \item \textbf{Reproduction:} a fresh clone of the repository reproduces all 6 committed numbers in 18\,s; the ONNX model matches PyTorch to $2.3\times10^{-6}$\,dB.
+  \item \textbf{Noise model from two routes:} 1.6\,dB of speckle from theory and from the difference of two unchanged passes.
+  \item \textbf{Known answers for fabrication:} a flat field and injected point targets in real passes.
+  \item \textbf{Robustness:} the ranking holds at every false-alarm rate (ROC), under an all-season reference (MAE moves by at most 0.05\,dB) and under intersection over union; thresholds carry bootstrap intervals.
+  \item \textbf{Failure modes found:} Noise2Noise misses change the DCT finds (18.5\% against 32.6\% of 3\,dB change) and invents point targets; the DCT erases point targets (14\% of power kept) and comes out 0.33\,dB dark; both miss changes of 2\,dB or less and the edges of changed fields.
+  \item \textbf{Errors caught:} the fabrication check silently dropped 40 of 116 point targets per pass (missing pixels spread by a smoothing step), spotted because points looked sharp after a boxcar, which is impossible; an early failure figure counted real river change as false alarms; the first thresholds were set by real winter change until stable pixels were masked; early claims about the cause of changes were corrected against weather records.
+\end{itemize}
+
+\textbf{What I am still unsure about}
+\begin{itemize}\setlength\itemsep{1pt}
+  \item This report and experiment was only run on this one pass so it is still hard to fairly assess Noise2Noise's performance.
+  \item I am curious how Noise2Void would perform in comparison as well.
+  \item There are certainly filters that are used including ones availabe on data from NASA that would make for interesting comparisons.
+\end{itemize}
+}
+
+\section*{Resume line}
+
+Developed a self-supervised denoiser for Sentinel-1 radar based on the Noise2Noise model, deployed with ONNX, and showed with a constant-false-alarm (CFAR) evaluation on held-out farmland that it matched a tuned classical filter on fidelity (1.13 against 1.16\,dB) but detected 43\% fewer 3\,dB injected synthetic objects at 1\% false alarms.
+
+\end{document}
